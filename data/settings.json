@@ -1,0 +1,37 @@
+{
+  "adminEmail": "joelrubiera@gmail.com",
+  "autoSendAdminEmail": true,
+  "autoSendBuyerEmail": true,
+  "funnelTemplates": {
+    "hot": {
+      "subject": "VIP Priority Tour Confirmed — 976 Broadway, Greater Boston",
+      "body": "Hi {{fullName}},\n\nThank you for scheduling your private walk-through at 976 Broadway (Preferred slot: {{tourSlot}}).\n\nSince you indicated \"{{financing}}\", you qualify for our Fast-Track VIP Buyer Packet, including:\n• Priority 1-on-1 showing with specialist Joel Rubiera\n• Full 12-Month Builder Warranty coverage details\n• Direct closing timeline & architectural blueprints\n\nNeed immediate access? Call or text Joel directly at (617) 388-9697."
+    },
+    "warm": {
+      "subject": "Your Walk-Through & Lender Packet — 976 Broadway, Boston Metro",
+      "body": "Hi {{fullName}},\n\nWe received your showing request for 976 Broadway ({{tourSlot}}).\n\nBecause you are currently working with a lender ({{financing}}), we have prepared our Property Spec Sheet, 2026 Energy Code rating, and 12-Month Builder Warranty summary so your loan officer can finalize your numbers smoothly.\n\nFeel free to reply to this email or call/text (617) 388-9697 with any questions before your tour."
+    },
+    "cold": {
+      "subject": "Financing Guide & $15K Credit Options — 976 Broadway, Boston Metro",
+      "body": "Hi {{fullName}},\n\nThank you for your interest in 976 Broadway! We noticed you selected \"{{financing}}\".\n\nMany Greater Boston buyers start right where you are. We can connect you with local Massachusetts lending partners offering fast pre-approvals, low down-payment options, and closing cost / rate-buydown incentives.\n\nWhenever you're ready to tour ({{tourSlot}}) or explore numbers with zero pressure, reach out at (617) 388-9697."
+    }
+  },
+  "whatsapp": {
+    "enabled": false,
+    "provider": "meta_cloud",
+    "recipientPhone": "16173889697",
+    "apiKey": "",
+    "accountSid": "",
+    "authToken": "",
+    "fromNumber": "",
+    "metaPhoneNumberId": "",
+    "metaWabaId": "",
+    "metaAccessToken": "",
+    "metaApiVersion": "v21.0",
+    "metaMessageType": "template",
+    "metaTemplateName": "hello_world",
+    "metaTemplateLanguage": "en_US",
+    "metaIncludeTemplateParams": false,
+    "webhookUrl": ""
+  }
+}

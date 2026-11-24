@@ -1,0 +1,356 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { CheckCircle2, AlertCircle, Loader2, ExternalLink, Phone, ArrowLeft } from "lucide-react";
+import { useLanguage, COPY } from "@/lib/i18n";
+
+interface HeroLeadFormProps {
+  initialDate?: string;
+  initialTime?: string;
+  source?: string;
+  variant?: "dark" | "light";
+  submitLabel?: string;
+  onBack?: () => void;
+}
+
+export default function HeroLeadForm({
+  initialDate = "",
+  initialTime = "",
+  source = "Boston Hero Lead Form",
+  variant = "dark",
+  submitLabel,
+  onBack,
+}: HeroLeadFormProps) {
+  const { lang } = useLanguage();
+  const t = COPY[lang].form;
+
+  const [formData, setFormData] = useState({
+    fullName: "",
+    phone: "",
+    email: "",
+    mortgagePreApproval: "Yes - Pre-Approved",
+    preferredDate: initialDate,
+    preferredTime: initialTime,
+    honeypot: "",
+  });
+
+  useEffect(() => {
+    setFormData((prev) => ({
+      ...prev,
+      preferredDate: initialDate || prev.preferredDate,
+      preferredTime: initialTime || prev.preferredTime,
+    }));
+  }, [initialDate, initialTime]);
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle");
+  const [submittedData, setSubmittedData] = useState<{ leadId?: string; emailPreviewUrl?: string } | null>(null);
+  const [serverErrorMessage, setServerErrorMessage] = useState("");
+
+  const isLight = variant === "light";
+
+  const validateField = (name: string, value: string) => {
+    let err = "";
+    if (name === "fullName") {
+      if (!value.trim()) err = t.errors.nameRequired;
+      else if (value.trim().length < 2) err = t.errors.nameLength;
+    } else if (name === "phone") {
+      const cleaned = value.replace(/\D/g, "");
+      if (!value.trim()) err = t.errors.phoneRequired;
+      else if (cleaned.length < 10) err = t.errors.phoneInvalid;
+    } else if (name === "email") {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!value.trim()) err = t.errors.emailRequired;
+      else if (!emailRegex.test(value)) err = t.errors.emailInvalid;
+    }
+    setErrors((prev) => ({ ...prev, [name]: err }));
+    return err === "";
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    validateField(name, value);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const isNameValid = validateField("fullName", formData.fullName);
+    const isPhoneValid = validateField("phone", formData.phone);
+    const isEmailValid = validateField("email", formData.email);
+
+    if (!isNameValid || !isPhoneValid || !isEmailValid) {
+      return;
+    }
+
+    setIsSubmitting(true);
+    setServerErrorMessage("");
+
+    try {
+      const response = await fetch("/api/lead", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...formData,
+          source,
+        }),
+      });
+
+      const result = await response.json();
+
+      if (response.ok && result.success) {
+        setSubmitStatus("success");
+        setSubmittedData({
+          leadId: result.leadId,
+          emailPreviewUrl: result.emailPreviewUrl,
+        });
+      } else {
+        setSubmitStatus("error");
+        setServerErrorMessage(result.message || t.errors.serverGeneric);
+      }
+    } catch {
+      setSubmitStatus("error");
+      setServerErrorMessage(t.errors.networkError);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const containerClasses = isLight
+    ? "w-full text-slate-800"
+    : "w-full bg-navy-900 text-white rounded-xl p-5 sm:p-6 shadow-xl border border-slate-700/80";
+
+  const resolvedSubmitLabel = submitLabel || t.submitDefault;
+
+  return (
+    <div className={containerClasses}>
+      {submitStatus === "success" ? (
+        <div className="py-4 text-center">
+          <div className="w-12 h-12 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-3">
+            <CheckCircle2 className="w-8 h-8" />
+          </div>
+          <h3 className={`text-xl font-serif font-bold mb-1 ${isLight ? "text-navy-900" : "text-white"}`}>
+            {t.success.title}
+          </h3>
+          <p className={`text-xs mb-3 ${isLight ? "text-slate-600" : "text-slate-300"}`}>
+            {t.success.thankYou}{" "}
+            <strong className={isLight ? "text-navy-900" : "text-white"}>{formData.fullName}</strong>.{" "}
+            {t.success.received}{" "}
+            {formData.preferredDate ? (
+              <>
+                {t.success.forDate}{" "}
+                <strong className={isLight ? "text-navy-900" : "text-amber-300"}>
+                  {formData.preferredDate} ({formData.preferredTime})
+                </strong>
+              </>
+            ) : (
+              <strong className={isLight ? "text-navy-900" : "text-white"}>{t.success.forProperty}</strong>
+            )}
+            .
+          </p>
+
+          {submittedData?.emailPreviewUrl && (
+            <div
+              className={`mb-4 p-3 rounded-lg border text-left ${
+                isLight ? "bg-cyan-50 border-cyan-200" : "bg-cyan-950/60 border-cyan-500/40"
+              }`}
+            >
+              <span
+                className={`block text-[10px] uppercase tracking-wider font-bold mb-1 ${
+                  isLight ? "text-cyan-700" : "text-cyan-300"
+                }`}
+              >
+                🧪 {t.success.emailVerifyTitle}
+              </span>
+              <p className={`text-xs mb-2 ${isLight ? "text-cyan-900" : "text-cyan-100"}`}>
+                {t.success.emailDispatched}
+              </p>
+              <a
+                href={submittedData.emailPreviewUrl}
+                target="_blank"
+                rel="noreferrer"
+                className={`inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded transition ${
+                  isLight
+                    ? "bg-cyan-600 hover:bg-cyan-700 text-white"
+                    : "text-cyan-300 hover:text-white bg-cyan-800/60 hover:bg-cyan-700/80"
+                }`}
+              >
+                {t.success.inspectEmail} <ExternalLink className="w-3 h-3 ml-1" />
+              </a>
+            </div>
+          )}
+
+          <div className="flex gap-2 justify-center flex-wrap">
+            <a
+              href="tel:6173889697"
+              className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold text-xs transition"
+            >
+              <Phone className="w-3.5 h-3.5 mr-1" /> {t.success.callNow}
+            </a>
+            <button
+              type="button"
+              onClick={() => {
+                setSubmitStatus("idle");
+                setFormData({
+                  fullName: "",
+                  phone: "",
+                  email: "",
+                  mortgagePreApproval: "Yes - Pre-Approved",
+                  preferredDate: initialDate,
+                  preferredTime: initialTime,
+                  honeypot: "",
+                });
+                if (onBack) onBack();
+              }}
+              className={`px-3 py-2 rounded-lg text-xs ${
+                isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+              }`}
+            >
+              {onBack ? t.success.changeReset : t.success.reset}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <form onSubmit={handleSubmit} noValidate className="space-y-3">
+          {onBack && (
+            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+              <button
+                type="button"
+                onClick={onBack}
+                className="inline-flex items-center text-xs font-semibold text-blue-600 hover:text-blue-700 transition"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 mr-1" /> {t.changeDateTime}
+              </button>
+              {formData.preferredDate && (
+                <span className="text-[11px] font-semibold bg-blue-50 text-blue-700 px-2.5 py-0.5 rounded-full border border-blue-200">
+                  {formData.preferredDate} • {formData.preferredTime}
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Honeypot */}
+          <div className="hidden" aria-hidden="true">
+            <input
+              type="text"
+              name="honeypot"
+              value={formData.honeypot}
+              onChange={handleChange}
+              tabIndex={-1}
+              autoComplete="off"
+            />
+          </div>
+
+          {/* Full Name */}
+          <div>
+            <input
+              type="text"
+              name="fullName"
+              value={formData.fullName}
+              onChange={handleChange}
+              placeholder={t.fullNamePlaceholder}
+              required
+              aria-label={t.fullNamePlaceholder}
+              className="w-full px-3.5 py-2.5 rounded bg-white text-slate-900 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-terracotta-500 border border-slate-300"
+            />
+            {errors.fullName && (
+              <p className={`text-[11px] mt-0.5 flex items-center ${isLight ? "text-red-600" : "text-red-400"}`}>
+                <AlertCircle className="w-3 h-3 mr-1" /> {errors.fullName}
+              </p>
+            )}
+          </div>
+
+          {/* Mobile Number */}
+          <div>
+            <input
+              type="tel"
+              name="phone"
+              value={formData.phone}
+              onChange={handleChange}
+              placeholder={t.phonePlaceholder}
+              required
+              aria-label={t.phonePlaceholder}
+              className="w-full px-3.5 py-2.5 rounded bg-white text-slate-900 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-terracotta-500 border border-slate-300"
+            />
+            {errors.phone && (
+              <p className={`text-[11px] mt-0.5 flex items-center ${isLight ? "text-red-600" : "text-red-400"}`}>
+                <AlertCircle className="w-3 h-3 mr-1" /> {errors.phone}
+              </p>
+            )}
+          </div>
+
+          {/* Email Address */}
+          <div>
+            <input
+              type="email"
+              name="email"
+              value={formData.email}
+              onChange={handleChange}
+              placeholder={t.emailPlaceholder}
+              required
+              aria-label={t.emailPlaceholder}
+              className="w-full px-3.5 py-2.5 rounded bg-white text-slate-900 placeholder-slate-400 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-terracotta-500 border border-slate-300"
+            />
+            {errors.email && (
+              <p className={`text-[11px] mt-0.5 flex items-center ${isLight ? "text-red-600" : "text-red-400"}`}>
+                <AlertCircle className="w-3 h-3 mr-1" /> {errors.email}
+              </p>
+            )}
+          </div>
+
+          {/* Pre-Approval Dropdown */}
+          <div>
+            <label className={`block text-[11px] mb-1 ${isLight ? "text-slate-600 font-medium" : "text-slate-300"}`}>
+              {t.preApprovalLabel}
+            </label>
+            <select
+              name="mortgagePreApproval"
+              value={formData.mortgagePreApproval}
+              onChange={handleChange}
+              aria-label={t.preApprovalLabel}
+              className="w-full px-3 py-2 rounded bg-white text-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-terracotta-500 border border-slate-300 cursor-pointer"
+            >
+              {t.preApprovalOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {serverErrorMessage && (
+            <p
+              className={`text-[11px] p-2 rounded ${
+                isLight ? "text-red-700 bg-red-50 border border-red-200" : "text-red-300 bg-red-950/70"
+              }`}
+            >
+              {serverErrorMessage}
+            </p>
+          )}
+
+          {/* Submit Button */}
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full py-3 px-4 rounded bg-terracotta-500 hover:bg-terracotta-600 active:bg-terracotta-700 text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition shadow-md flex items-center justify-center disabled:opacity-75"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" /> {t.submitting}
+              </>
+            ) : (
+              resolvedSubmitLabel
+            )}
+          </button>
+
+          {/* Disclaimer Text */}
+          <p className="text-[9.5px] text-center leading-tight pt-1 text-slate-400">
+            {t.disclaimer}
+          </p>
+        </form>
+      )}
+    </div>
+  );
+}

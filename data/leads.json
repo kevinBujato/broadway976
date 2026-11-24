@@ -1,0 +1,31 @@
+[
+  {
+    "fullName": "Elena Brooks",
+    "email": "elena.brooks@example.com",
+    "phone": "6175550142",
+    "mortgagePreApproval": "Working with Lender",
+    "temperature": "warm",
+    "preferredDate": "Nov 26",
+    "preferredTime": "1:30 PM (Afternoon)",
+    "source": "Funnel Verification Test",
+    "id": "lead_1795555471634_y4wad",
+    "createdAt": "2026-11-24T21:24:31.634Z",
+    "status": "new",
+    "emailPreviewUrl": "https://ethereal.email/message/awYAkLJ2LFm2TsZfawYAk9T-eTqTJ5bRAAAAAYTtV-WKSJEpglX7ytSq3HE",
+    "buyerEmailPreviewUrl": "https://ethereal.email/message/awYAkLJ2LFm2TsZfawYAl3nSi3L0dPSqAAAAAspzmBymZ.juKQ8D1K3rpqA",
+    "whatsappStatus": "skipped",
+    "whatsappDetail": "WhatsApp auto-notification is disabled in Admin Settings"
+  },
+  {
+    "fullName": "Dr. Marcus Vance",
+    "email": "marcus.vance@cambridge-health.org",
+    "phone": "6175550199",
+    "mortgagePreApproval": "Yes - Pre-Approved",
+    "preferredDate": "Nov 15",
+    "preferredTime": "11:00 AM",
+    "source": "Localhost Verification Test",
+    "id": "lead_1794586800941_iasnd",
+    "createdAt": "2026-11-13T16:20:00.941Z",
+    "status": "new"
+  }
+]

@@ -1,0 +1,38 @@
+import { NextRequest, NextResponse } from "next/server";
+import { dispatchWhatsAppWithConfig } from "@/lib/whatsappService";
+import { getAdminSettings, WhatsAppSettings } from "@/lib/settingsStore";
+import { Lead } from "@/lib/leadStore";
+
+export async function POST(req: NextRequest) {
+  try {
+    const body = await req.json().catch(() => ({}));
+    const currentSettings = getAdminSettings();
+    const waConfig: WhatsAppSettings = {
+      ...currentSettings.whatsapp,
+      ...(body?.whatsapp || {}),
+    };
+
+    const sampleLead: Lead = {
+      id: "test_whatsapp",
+      fullName: "Test Buyer (VIP)",
+      email: currentSettings.adminEmail || "test@example.com",
+      phone: "(617) 555-0199",
+      mortgagePreApproval: "Yes - Pre-Approved",
+      temperature: "hot",
+      preferredDate: "Nov 26",
+      preferredTime: "11:00 AM (Morning)",
+      createdAt: new Date().toISOString(),
+      status: "new",
+      source: "Admin WhatsApp Test",
+    };
+
+    const result = await dispatchWhatsAppWithConfig(sampleLead, waConfig, true);
+    return NextResponse.json({
+      success: result.status === "sent",
+      ...result,
+    });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Failed to test WhatsApp notification";
+    return NextResponse.json({ success: false, status: "failed", detail: msg }, { status: 500 });
+  }
+}
