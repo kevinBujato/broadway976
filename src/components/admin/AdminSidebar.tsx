@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   LayoutGrid,
@@ -11,6 +12,9 @@ import {
   FolderOpen,
   ChevronRight,
   ExternalLink,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Flame,
   Menu,
   X,
 } from "lucide-react";
@@ -125,6 +129,28 @@ export default function AdminSidebar({
   setMobileOpen,
 }: AdminSidebarProps) {
   const es = lang === "es";
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("admin_sidebar_collapsed");
+      if (saved === "true") setCollapsed(true);
+    } catch {
+      // ignore storage unavailability
+    }
+  }, []);
+
+  const toggleCollapsed = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("admin_sidebar_collapsed", String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   const navItems: {
     id: AdminModuleId;
@@ -185,17 +211,89 @@ export default function AdminSidebar({
     setMobileOpen(false);
   };
 
-  const sidebarContent = (
-    <div className="flex flex-col justify-between h-full py-5 px-3.5 bg-white border-r border-[#EAE4DC]">
+  const renderSidebarContent = (isCollapsed: boolean) => (
+    <div
+      className={`flex flex-col justify-between h-full py-4 bg-white border-r border-[#EAE4DC] ${
+        isCollapsed ? "px-2.5" : "px-3.5"
+      }`}
+    >
       <div>
-        <div className="px-2.5 mb-3 text-[10px] font-bold uppercase tracking-wider text-[#8C7B70]">
-          {es ? "MENÚ" : "MENU"}
+        <div
+          className={`mb-3 flex items-center ${
+            isCollapsed ? "justify-center" : "justify-between px-2"
+          }`}
+        >
+          {!isCollapsed && (
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C7B70]">
+              {es ? "MENÚ" : "MENU"}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            title={
+              isCollapsed
+                ? es
+                  ? "Desplegar menú"
+                  : "Expand menu"
+                : es
+                ? "Minimizar menú"
+                : "Collapse menu"
+            }
+            aria-label={
+              isCollapsed
+                ? es
+                  ? "Desplegar menú"
+                  : "Expand menu"
+                : es
+                ? "Minimizar menú"
+                : "Collapse menu"
+            }
+            className="hidden lg:inline-flex w-7 h-7 rounded-lg border border-[#EAE4DC] bg-[#FAF7F2] hover:bg-[#F1EAE0] text-[#5C4E45] items-center justify-center transition"
+          >
+            {isCollapsed ? (
+              <PanelLeftOpen className="w-4 h-4" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" />
+            )}
+          </button>
         </div>
 
         <nav className="space-y-1.5">
           {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = activeModule === item.id;
+
+            if (isCollapsed) {
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => handlePick(item.id)}
+                  title={item.title}
+                  aria-label={item.title}
+                  className={`relative w-11 h-11 mx-auto rounded-xl flex items-center justify-center transition border ${
+                    isActive
+                      ? "bg-[#7D4028] text-white border-[#7D4028]"
+                      : "bg-[#FAF7F2] text-[#6B5D54] border-transparent hover:border-[#EAE4DC] hover:text-[#2B1B12]"
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  {typeof item.badge === "number" && item.badge > 0 && (
+                    <span
+                      className={`absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full text-[9px] font-bold flex items-center justify-center ${
+                        isActive
+                          ? "bg-[#2B1B12] text-white"
+                          : "bg-[#7D4028] text-white"
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            }
+
             return (
               <button
                 key={item.id}
@@ -252,22 +350,36 @@ export default function AdminSidebar({
       </div>
 
       {/* Bottom Summary Card */}
-      <div className="mt-6 bg-[#FAF7F2] rounded-xl p-4 border border-[#EAE4DC]">
-        <span className="text-[11px] font-semibold text-[#6B5D54]">
-          {es ? "Leads Calientes" : "Hot Leads"}
-        </span>
-        <p className="text-2xl font-serif font-bold text-[#2B1B12] mt-1">{hotPendingCount}</p>
-        <p className="text-[11px] text-[#8C7B70] mt-0.5">
-          {es ? "Pendientes de contacto" : "Pending follow-up"}
-        </p>
+      {isCollapsed ? (
         <button
           type="button"
           onClick={() => handlePick("prospects")}
-          className="mt-2.5 text-[11px] font-semibold text-[#7D4028] hover:underline"
+          title={`${es ? "Leads Calientes" : "Hot Leads"}: ${hotPendingCount}`}
+          className="mt-6 w-11 h-11 mx-auto rounded-xl bg-[#FAF7F2] hover:bg-[#F1EAE0] border border-[#EAE4DC] flex flex-col items-center justify-center text-[#7D4028] transition"
         >
-          {es ? "Ver prospectos" : "View prospects"} &rarr;
+          <Flame className="w-4 h-4" />
+          <span className="text-[10px] font-bold text-[#2B1B12] leading-none mt-0.5">
+            {hotPendingCount}
+          </span>
         </button>
-      </div>
+      ) : (
+        <div className="mt-6 bg-[#FAF7F2] rounded-xl p-4 border border-[#EAE4DC]">
+          <span className="text-[11px] font-semibold text-[#6B5D54]">
+            {es ? "Leads Calientes" : "Hot Leads"}
+          </span>
+          <p className="text-2xl font-serif font-bold text-[#2B1B12] mt-1">{hotPendingCount}</p>
+          <p className="text-[11px] text-[#8C7B70] mt-0.5">
+            {es ? "Pendientes de contacto" : "Pending follow-up"}
+          </p>
+          <button
+            type="button"
+            onClick={() => handlePick("prospects")}
+            className="mt-2.5 text-[11px] font-semibold text-[#7D4028] hover:underline"
+          >
+            {es ? "Ver prospectos" : "View prospects"} &rarr;
+          </button>
+        </div>
+      )}
     </div>
   );
 
@@ -275,7 +387,7 @@ export default function AdminSidebar({
     <>
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-72 h-full shadow-2xl">{sidebarContent}</div>
+          <div className="w-72 h-full shadow-2xl">{renderSidebarContent(false)}</div>
           <div
             className="flex-1 bg-black/30"
             onClick={() => setMobileOpen(false)}
@@ -283,9 +395,13 @@ export default function AdminSidebar({
         </div>
       )}
 
-      <aside className="hidden lg:block w-72 shrink-0">
+      <aside
+        className={`hidden lg:block shrink-0 transition-[width] duration-200 ${
+          collapsed ? "w-[74px]" : "w-72"
+        }`}
+      >
         <div className="sticky top-[61px] h-[calc(100vh-61px)] overflow-y-auto">
-          {sidebarContent}
+          {renderSidebarContent(collapsed)}
         </div>
       </aside>
     </>
