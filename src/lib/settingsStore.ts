@@ -26,6 +26,9 @@ export interface WhatsAppSettings {
 
 export interface AdminSettings {
   adminEmail: string;
+  senderName: string;
+  senderEmail: string;
+  replyToEmail: string;
   autoSendAdminEmail: boolean;
   autoSendBuyerEmail: boolean;
   funnelTemplates: FunnelTemplates;
@@ -37,6 +40,9 @@ const SETTINGS_FILE = path.join(DATA_DIR, "settings.json");
 
 export const DEFAULT_ADMIN_SETTINGS: AdminSettings = {
   adminEmail: process.env.AGENT_NOTIFICATION_EMAIL || "joelrubiera@gmail.com",
+  senderName: "Joel Rubiera • Haverhill Premier Living",
+  senderEmail: "",
+  replyToEmail: "",
   autoSendAdminEmail: true,
   autoSendBuyerEmail: true,
   funnelTemplates: DEFAULT_FUNNEL_TEMPLATES,

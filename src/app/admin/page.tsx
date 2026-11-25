@@ -15,6 +15,7 @@ import {
   AdminLang,
   AdminModuleId,
   AdminSettings,
+  EmailDeliveryStatus,
   Lead,
   MediaAsset,
 } from "@/components/admin/adminTypes";
@@ -26,6 +27,7 @@ export default function AdminDashboard() {
 
   const [leads, setLeads] = useState<Lead[]>([]);
   const [settings, setSettings] = useState<AdminSettings | null>(null);
+  const [emailStatus, setEmailStatus] = useState<EmailDeliveryStatus | null>(null);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
 
   const [savingSettings, setSavingSettings] = useState(false);
@@ -62,6 +64,7 @@ export default function AdminDashboard() {
 
       if (leadsData.leads) setLeads(leadsData.leads);
       if (settingsData.settings) setSettings(settingsData.settings);
+      if (settingsData.emailStatus) setEmailStatus(settingsData.emailStatus);
       if (mediaData.assets) setAssets(mediaData.assets);
     } catch (err) {
       console.error("Failed to fetch admin data", err);
@@ -93,7 +96,10 @@ export default function AdminDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(settings),
       });
+      const data = await res.json();
       if (res.ok) {
+        if (data.settings) setSettings(data.settings);
+        if (data.emailStatus) setEmailStatus(data.emailStatus);
         setSaveFeedback(
           lang === "es"
             ? "Configuración guardada correctamente."
@@ -187,6 +193,7 @@ export default function AdminDashboard() {
               lang={lang}
               settings={settings}
               setSettings={setSettings}
+              emailStatus={emailStatus}
               onSave={handleSaveSettings}
               saving={savingSettings}
               saveFeedback={saveFeedback}

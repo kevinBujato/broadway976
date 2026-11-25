@@ -16,6 +16,7 @@ import {
 import {
   AdminLang,
   AdminSettings,
+  EmailDeliveryStatus,
   LeadTemperature,
   WhatsAppProvider,
 } from "./adminTypes";
@@ -42,6 +43,7 @@ export function EmailFunnelModule({
   lang = "es",
   settings,
   setSettings,
+  emailStatus,
   onSave,
   saving,
   saveFeedback,
@@ -50,6 +52,7 @@ export function EmailFunnelModule({
   lang?: AdminLang;
   settings: AdminSettings;
   setSettings: (s: AdminSettings) => void;
+  emailStatus?: EmailDeliveryStatus | null;
   onSave: (e: React.FormEvent) => void;
   saving: boolean;
   saveFeedback: string;
@@ -185,6 +188,86 @@ export function EmailFunnelModule({
               </span>
             </label>
           </div>
+        </div>
+
+        {/* Domain Sender & Deliverability Settings */}
+        <div className="pt-5 border-t border-[#F2EDE6] space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-xs font-bold uppercase tracking-wider text-[#3D312A]">
+                {es
+                  ? "Identidad del Remitente y Entregabilidad (Anti-Spam)"
+                  : "Sender Identity & Deliverability"}
+              </h2>
+              <p className="text-[11px] text-[#8C7B70] mt-0.5">
+                {es
+                  ? "Cuando compres tu dominio, actualiza el correo remitente aquí (o en .env.local como SMTP_FROM) y verifica SPF, DKIM y DMARC."
+                  : "Once your domain is ready, set your sender email here (or via SMTP_FROM in .env.local) and verify SPF, DKIM, and DMARC."}
+              </p>
+            </div>
+            {emailStatus && (
+              <span
+                className={`px-3 py-1 rounded-full text-[11px] font-bold shrink-0 border ${
+                  emailStatus.configured
+                    ? "bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]"
+                    : "bg-[#FEF6E6] text-[#B45309] border-[#FDE68A]"
+                }`}
+              >
+                {emailStatus.configured
+                  ? `SMTP: ${emailStatus.smtpHost}`
+                  : es
+                  ? "Modo Prueba (Ethereal)"
+                  : "Test Mode (Ethereal)"}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-[#FAF7F2] p-4 rounded-xl border border-[#EAE4DC]">
+            <div>
+              <label className="block text-xs font-bold text-[#3D312A] mb-1">
+                {es ? "Nombre del Remitente" : "Sender Display Name"}
+              </label>
+              <input
+                type="text"
+                value={settings.senderName || ""}
+                onChange={(e) => setSettings({ ...settings, senderName: e.target.value })}
+                placeholder="Joel Rubiera • Haverhill Premier Living"
+                className="w-full px-3 py-2 rounded-xl bg-white border border-[#EAE4DC] text-xs text-[#2B1B12]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#3D312A] mb-1">
+                {es ? "Correo Remitente (Tu Dominio)" : "Sender Email (Domain)"}
+              </label>
+              <input
+                type="email"
+                value={settings.senderEmail || ""}
+                onChange={(e) => setSettings({ ...settings, senderEmail: e.target.value })}
+                placeholder="leads@tudominio.com"
+                className="w-full px-3 py-2 rounded-xl bg-white border border-[#EAE4DC] text-xs text-[#2B1B12]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-[#3D312A] mb-1">
+                {es ? "Correo de Respuesta (Reply-To)" : "Reply-To Email"}
+              </label>
+              <input
+                type="email"
+                value={settings.replyToEmail || ""}
+                onChange={(e) => setSettings({ ...settings, replyToEmail: e.target.value })}
+                placeholder={settings.adminEmail || "joelrubiera@gmail.com"}
+                className="w-full px-3 py-2 rounded-xl bg-white border border-[#EAE4DC] text-xs text-[#2B1B12]"
+              />
+            </div>
+          </div>
+
+          {emailStatus && (
+            <p className="text-[11px] text-[#6B5D54] font-mono bg-[#FAF7F2] px-3 py-2 rounded-lg border border-[#EAE4DC] truncate">
+              From activo: {emailStatus.fromAddress}
+            </p>
+          )}
         </div>
 
         {/* Funnel Template Tabs */}

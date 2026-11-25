@@ -1,19 +1,22 @@
-{
+﻿{
   "adminEmail": "joelrubiera@gmail.com",
+  "senderName": "Joel Rubiera â€¢ Haverhill Premier Living",
+  "senderEmail": "",
+  "replyToEmail": "",
   "autoSendAdminEmail": true,
   "autoSendBuyerEmail": true,
   "funnelTemplates": {
     "hot": {
-      "subject": "VIP Priority Tour Confirmed — 976 Broadway, Greater Boston",
-      "body": "Hi {{fullName}},\n\nThank you for scheduling your private walk-through at 976 Broadway (Preferred slot: {{tourSlot}}).\n\nSince you indicated \"{{financing}}\", you qualify for our Fast-Track VIP Buyer Packet, including:\n• Priority 1-on-1 showing with specialist Joel Rubiera\n• Full 12-Month Builder Warranty coverage details\n• Direct closing timeline & architectural blueprints\n\nNeed immediate access? Call or text Joel directly at (617) 388-9697."
+      "subject": "Private Tour Request Received â€” 976 Broadway, Haverhill",
+      "body": "Hi {{fullName}},\n\nThank you for scheduling a private tour of 976 Broadway, Haverhill, MA 01832 (Preferred slot: {{tourSlot}}).\n\nSince you noted \"{{financing}}\", I have prepared the full property details for your visit:\n- Architectural floor plans and room dimensions\n- Complete interior finish and appliance specifications\n- 12-Month Builder Warranty coverage summary\n\nIf you need to adjust your tour time or have questions beforehand, reply to this email or call/text me at (617) 388-9697.\n\nBest regards,\nJoel Rubiera"
     },
     "warm": {
-      "subject": "Your Walk-Through & Lender Packet — 976 Broadway, Boston Metro",
-      "body": "Hi {{fullName}},\n\nWe received your showing request for 976 Broadway ({{tourSlot}}).\n\nBecause you are currently working with a lender ({{financing}}), we have prepared our Property Spec Sheet, 2026 Energy Code rating, and 12-Month Builder Warranty summary so your loan officer can finalize your numbers smoothly.\n\nFeel free to reply to this email or call/text (617) 388-9697 with any questions before your tour."
+      "subject": "Tour Details & Property Spec Sheet â€” 976 Broadway, Haverhill",
+      "body": "Hi {{fullName}},\n\nThank you for your interest in 976 Broadway, Haverhill, MA 01832 (Preferred slot: {{tourSlot}}).\n\nSince you are currently working with a lender ({{financing}}), I have put together the Property Spec Sheet, 2026 Energy Code rating, and 12-Month Builder Warranty details so you can share them with your loan officer.\n\nFeel free to reply to this email or reach me at (617) 388-9697 to confirm any details before your walk-through.\n\nBest regards,\nJoel Rubiera"
     },
     "cold": {
-      "subject": "Financing Guide & $15K Credit Options — 976 Broadway, Boston Metro",
-      "body": "Hi {{fullName}},\n\nThank you for your interest in 976 Broadway! We noticed you selected \"{{financing}}\".\n\nMany Greater Boston buyers start right where you are. We can connect you with local Massachusetts lending partners offering fast pre-approvals, low down-payment options, and closing cost / rate-buydown incentives.\n\nWhenever you're ready to tour ({{tourSlot}}) or explore numbers with zero pressure, reach out at (617) 388-9697."
+      "subject": "Property Overview & Financing Resources â€” 976 Broadway, Haverhill",
+      "body": "Hi {{fullName}},\n\nThank you for reaching out about 976 Broadway, Haverhill, MA 01832.\n\nI noticed you selected \"{{financing}}\". Many buyers in Haverhill and Greater Boston start at this stage, and I would be glad to share local Massachusetts lender contacts who can walk you through pre-approval steps and available buyer programs.\n\nWhenever you are ready to tour ({{tourSlot}}) or discuss numbers with zero pressure, reply here or call/text (617) 388-9697.\n\nBest regards,\nJoel Rubiera"
     }
   },
   "whatsapp": {

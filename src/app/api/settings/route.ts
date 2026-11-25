@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminSettings, saveAdminSettings } from "@/lib/settingsStore";
+import { getEmailDeliveryStatus } from "@/lib/emailService";
 
 const funnelTemplateSchema = z.object({
   subject: z.string().min(1),
@@ -9,6 +10,9 @@ const funnelTemplateSchema = z.object({
 
 const settingsSchema = z.object({
   adminEmail: z.string().email("Please enter a valid admin notification email"),
+  senderName: z.string().default("Joel Rubiera • Haverhill Premier Living"),
+  senderEmail: z.string().default(""),
+  replyToEmail: z.string().default(""),
   autoSendAdminEmail: z.boolean(),
   autoSendBuyerEmail: z.boolean(),
   funnelTemplates: z.object({
@@ -39,7 +43,8 @@ const settingsSchema = z.object({
 export async function GET() {
   try {
     const settings = getAdminSettings();
-    return NextResponse.json({ success: true, settings });
+    const emailStatus = getEmailDeliveryStatus();
+    return NextResponse.json({ success: true, settings, emailStatus });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed to load settings";
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
@@ -58,9 +63,14 @@ export async function POST(req: NextRequest) {
     }
 
     const saved = saveAdminSettings(parsed.data);
-    return NextResponse.json({ success: true, settings: saved });
+    const emailStatus = getEmailDeliveryStatus();
+    return NextResponse.json({ success: true, settings: saved, emailStatus });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed to save settings";
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
   }
+}
+
+export async function PUT(req: NextRequest) {
+  return POST(req);
 }

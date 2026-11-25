@@ -37,6 +37,9 @@ export interface Lead {
 
 export interface AdminSettings {
   adminEmail: string;
+  senderName: string;
+  senderEmail: string;
+  replyToEmail: string;
   autoSendAdminEmail: boolean;
   autoSendBuyerEmail: boolean;
   funnelTemplates: {
@@ -62,6 +65,14 @@ export interface AdminSettings {
     metaIncludeTemplateParams: boolean;
     webhookUrl: string;
   };
+}
+
+export interface EmailDeliveryStatus {
+  configured: boolean;
+  mode: "smtp" | "ethereal_test";
+  smtpHost: string;
+  smtpPort: number;
+  fromAddress: string;
 }
 
 export interface MediaAsset {
