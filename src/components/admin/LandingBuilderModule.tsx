@@ -17,6 +17,10 @@ import {
   MousePointerClick,
   Palette,
   Layers,
+  PanelLeftClose,
+  PanelLeftOpen,
+  PanelRightClose,
+  PanelRightOpen,
   X,
   Search,
 } from "lucide-react";
@@ -54,8 +58,12 @@ export default function LandingBuilderModule({
   const [inspectorTab, setInspectorTab] = useState<"content" | "style">("content");
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
   const [inspectorActive, setInspectorActive] = useState(true);
+  const [leftCollapsed, setLeftCollapsed] = useState(false);
+  const [rightCollapsed, setRightCollapsed] = useState(false);
+  const [canvasWidthPx, setCanvasWidthPx] = useState(900);
   const [saving, setSaving] = useState(false);
   const [saveToast, setSaveToast] = useState("");
+  const canvasBoxRef = useRef<HTMLDivElement>(null);
 
   // Add Section Modal
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -114,6 +122,16 @@ export default function LandingBuilderModule({
   useEffect(() => {
     postToPreview({ type: "SET_LANG", lang });
   }, [lang, postToPreview]);
+
+  useEffect(() => {
+    const el = canvasBoxRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const updateWidth = () => setCanvasWidthPx(el.clientWidth);
+    updateWidth();
+    const ro = new ResizeObserver(updateWidth);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [config, leftCollapsed, rightCollapsed]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -250,8 +268,10 @@ export default function LandingBuilderModule({
   };
 
   const selectedSection = config.sections.find((s) => s.id === selectedId);
-  const canvasWidth =
-    viewport === "mobile" ? "390px" : viewport === "tablet" ? "768px" : "100%";
+  const targetWidth = viewport === "mobile" ? 390 : viewport === "tablet" ? 768 : 1280;
+  const availableCanvasWidth = Math.max(280, canvasWidthPx);
+  const previewScale = Math.min(1, availableCanvasWidth / targetWidth);
+  const canvasHeightPx = 740;
 
   return (
     <div className="space-y-4">
@@ -365,15 +385,48 @@ export default function LandingBuilderModule({
         </div>
       )}
 
-      {/* 3-Pane Mobifyx-Style Workspace */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-        {/* PANE 1 (Left): Section Tree or Global Styles (3 cols) */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-[#EAE4DC] p-3.5 shadow-2xs space-y-3 max-h-[760px] overflow-y-auto">
-          {leftTab === "theme" ? (
-            <div className="space-y-4 p-1">
-              <h2 className="font-serif font-bold text-base text-[#2B1B12]">
-                Estilos Globales
-              </h2>
+      {/* 3-Pane Workspace with Collapsible Left & Right Panels */}
+      <div className="flex flex-col lg:flex-row gap-3 items-start">
+        {/* PANE 1 (Left): Section Tree or Global Styles */}
+        {leftCollapsed ? (
+          <div className="w-full lg:w-[44px] shrink-0 bg-white rounded-2xl border border-[#EAE4DC] p-1.5 flex lg:flex-col items-center justify-between lg:justify-start lg:gap-3 lg:h-[760px]">
+            <button
+              type="button"
+              onClick={() => setLeftCollapsed(false)}
+              title={es ? "Desplegar estructura" : "Expand structure"}
+              aria-label={es ? "Desplegar estructura" : "Expand structure"}
+              className="w-8 h-8 rounded-lg border border-[#EAE4DC] bg-[#FAF7F2] hover:bg-[#F1EAE0] text-[#5C4E45] flex items-center justify-center transition"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+            </button>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C7B70] lg:[writing-mode:vertical-rl] lg:rotate-180 select-none">
+              {leftTab === "theme"
+                ? es
+                  ? "Estilos"
+                  : "Styles"
+                : es
+                ? "Secciones"
+                : "Sections"}
+            </span>
+          </div>
+        ) : (
+          <div className="w-full lg:w-[270px] xl:w-[290px] shrink-0 bg-white rounded-2xl border border-[#EAE4DC] p-3.5 space-y-3 lg:h-[760px] overflow-y-auto">
+            {leftTab === "theme" ? (
+              <div className="space-y-4 p-1">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-serif font-bold text-base text-[#2B1B12]">
+                    {es ? "Estilos Globales" : "Global Styles"}
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setLeftCollapsed(true)}
+                    title={es ? "Minimizar panel" : "Collapse panel"}
+                    aria-label={es ? "Minimizar panel" : "Collapse panel"}
+                    className="w-7 h-7 rounded-lg border border-[#EAE4DC] bg-[#FAF7F2] hover:bg-[#F1EAE0] text-[#5C4E45] flex items-center justify-center shrink-0 transition"
+                  >
+                    <PanelLeftClose className="w-4 h-4" />
+                  </button>
+                </div>
               <div className="space-y-2 p-3 rounded-xl bg-[#FAF7F2] border border-[#EAE4DC]">
                 <ColorControl
                   label="Color Primario"
@@ -423,9 +476,20 @@ export default function LandingBuilderModule({
             </div>
           ) : (
             <>
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C7B70] px-1">
-                {es ? "Estructura de Página" : "Page Structure"}
-              </span>
+              <div className="flex items-center justify-between gap-2 px-1">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C7B70]">
+                  {es ? "Estructura de Página" : "Page Structure"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setLeftCollapsed(true)}
+                  title={es ? "Minimizar panel" : "Collapse panel"}
+                  aria-label={es ? "Minimizar panel" : "Collapse panel"}
+                  className="w-7 h-7 rounded-lg border border-[#EAE4DC] bg-[#FAF7F2] hover:bg-[#F1EAE0] text-[#5C4E45] flex items-center justify-center shrink-0 transition"
+                >
+                  <PanelLeftClose className="w-4 h-4" />
+                </button>
+              </div>
 
               {/* Fixed Header Row */}
               <button
@@ -587,24 +651,81 @@ export default function LandingBuilderModule({
             </>
           )}
         </div>
+        )}
 
-        {/* PANE 2 (Center): Live Responsive Iframe Canvas (5 cols) */}
-        <div className="lg:col-span-5 bg-[#E9E4DD] rounded-2xl border border-[#DFD5CA] p-3 flex flex-col items-center justify-start min-h-[760px]">
+        {/* PANE 2 (Center): Live Responsive Scaled Iframe Canvas */}
+        <div className="flex-1 min-w-0 w-full bg-[#E9E4DD] rounded-2xl border border-[#DFD5CA] p-2.5 flex flex-col items-center justify-start h-[760px]">
           <div
-            className="bg-white rounded-xl shadow-lg overflow-hidden border border-[#DFD5CA] transition-all duration-300 h-[735px]"
-            style={{ width: canvasWidth, maxWidth: "100%" }}
+            ref={canvasBoxRef}
+            className="w-full flex items-start justify-center overflow-hidden"
+            style={{ height: `${canvasHeightPx}px` }}
           >
-            <iframe
-              ref={iframeRef}
-              src="/?preview=builder"
-              title="Landing Page Live Preview"
-              className="w-full h-full border-0"
-            />
+            <div
+              className="bg-white rounded-xl shadow-lg overflow-hidden border border-[#DFD5CA]"
+              style={{
+                width: `${Math.round(targetWidth * previewScale)}px`,
+                height: `${canvasHeightPx}px`,
+              }}
+            >
+              <div
+                style={{
+                  width: `${targetWidth}px`,
+                  height: `${Math.round(canvasHeightPx / previewScale)}px`,
+                  transform: `scale(${previewScale})`,
+                  transformOrigin: "top left",
+                }}
+              >
+                <iframe
+                  ref={iframeRef}
+                  src="/?preview=builder"
+                  title="Landing Page Live Preview"
+                  className="w-full h-full border-0"
+                />
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* PANE 3 (Right): Modular Inspector Panel (4 cols) */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-[#EAE4DC] p-4 shadow-2xs max-h-[760px] overflow-y-auto space-y-4">
+        {/* PANE 3 (Right): Modular Inspector Panel */}
+        {rightCollapsed ? (
+          <div className="w-full lg:w-[44px] shrink-0 bg-white rounded-2xl border border-[#EAE4DC] p-1.5 flex lg:flex-col items-center justify-between lg:justify-start lg:gap-3 lg:h-[760px]">
+            <button
+              type="button"
+              onClick={() => setRightCollapsed(false)}
+              title={es ? "Desplegar editor de módulo" : "Expand module editor"}
+              aria-label={es ? "Desplegar editor de módulo" : "Expand module editor"}
+              className="w-8 h-8 rounded-lg border border-[#EAE4DC] bg-[#FAF7F2] hover:bg-[#F1EAE0] text-[#5C4E45] flex items-center justify-center transition"
+            >
+              <PanelRightOpen className="w-4 h-4" />
+            </button>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C7B70] lg:[writing-mode:vertical-rl] lg:rotate-180 select-none">
+              {es ? "Propiedades" : "Properties"}
+            </span>
+          </div>
+        ) : (
+          <div className="w-full lg:w-[320px] xl:w-[360px] shrink-0 bg-white rounded-2xl border border-[#EAE4DC] p-4 lg:h-[760px] overflow-y-auto space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#F2EDE6]">
+              <button
+                type="button"
+                onClick={() => setRightCollapsed(true)}
+                title={es ? "Minimizar panel derecho" : "Collapse right panel"}
+                aria-label={es ? "Minimizar panel derecho" : "Collapse right panel"}
+                className="w-7 h-7 rounded-lg border border-[#EAE4DC] bg-[#FAF7F2] hover:bg-[#F1EAE0] text-[#5C4E45] flex items-center justify-center shrink-0 transition"
+              >
+                <PanelRightClose className="w-4 h-4" />
+              </button>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C7B70]">
+                {selectedId === "header_section"
+                  ? "Header"
+                  : selectedId === "footer_section"
+                  ? "Footer"
+                  : selectedSection
+                  ? `${es ? "Módulo" : "Module"}: ${selectedSection.type}`
+                  : es
+                  ? "Propiedades"
+                  : "Properties"}
+              </span>
+            </div>
           {selectedId === "header_section" ? (
             <div className="space-y-4">
               <div className="border-b border-[#F2EDE6] pb-3">
@@ -1314,9 +1435,12 @@ export default function LandingBuilderModule({
               )}
             </div>
           ) : (
-            <p className="text-xs text-[#8C7B70]">Selecciona una sección para editar.</p>
+            <p className="text-xs text-[#8C7B70]">
+              {es ? "Selecciona una sección para editar." : "Select a section to edit."}
+            </p>
           )}
         </div>
+        )}
       </div>
 
       {/* Add Section Catalog Modal (Mobifyx-inspired split list) */}
