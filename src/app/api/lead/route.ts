@@ -12,22 +12,33 @@ const leadSchema = z.object({
   mortgagePreApproval: z.string().default("Evaluating Options"),
   preferredDate: z.string().optional(),
   preferredTime: z.string().optional(),
+  scheduledDateIso: z.string().optional(),
+  visitStatus: z.enum(["pending", "confirmed", "completed", "cancelled"]).optional(),
   notes: z.string().optional(),
   source: z.string().default("Hero Landing Form"),
   honeypot: z.string().optional(),
+  skipNotifications: z.boolean().optional(),
+});
+
+const patchLeadSchema = z.object({
+  id: z.string().min(1),
+  status: z.enum(["new", "contacted", "scheduled"]).optional(),
+  visitStatus: z.enum(["pending", "confirmed", "completed", "cancelled"]).optional(),
+  preferredDate: z.string().optional(),
+  preferredTime: z.string().optional(),
+  scheduledDateIso: z.string().optional(),
+  notes: z.string().optional(),
 });
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
 
-    // 1. Anti-spam Honeypot Check
     if (body.honeypot && body.honeypot.trim().length > 0) {
       console.warn("Spam bot submission blocked via Honeypot");
       return NextResponse.json({ success: true, message: "Request received" });
     }
 
-    // 2. Validate input schema
     const parseResult = leadSchema.safeParse(body);
     if (!parseResult.success) {
       const errors = parseResult.error.flatten().fieldErrors;
@@ -40,7 +51,6 @@ export async function POST(req: NextRequest) {
     const validData = parseResult.data;
     const temperature = classifyLeadTemperature(validData.mortgagePreApproval);
 
-    // 3. Persist Lead asynchronously
     const savedLead = await saveLead({
       fullName: validData.fullName,
       email: validData.email,
@@ -49,17 +59,26 @@ export async function POST(req: NextRequest) {
       temperature,
       preferredDate: validData.preferredDate,
       preferredTime: validData.preferredTime,
+      scheduledDateIso: validData.scheduledDateIso,
+      visitStatus: validData.visitStatus,
       notes: validData.notes,
       source: validData.source,
     });
 
-    // 4. Dispatch Admin + Funnel Buyer Emails & WhatsApp Alert in parallel
+    if (validData.skipNotifications) {
+      return NextResponse.json({
+        success: true,
+        message: "Appointment saved",
+        leadId: savedLead.id,
+        lead: savedLead,
+      });
+    }
+
     const [emailResult, whatsappResult] = await Promise.all([
       sendLeadNotifications(savedLead),
       sendWhatsAppNotification(savedLead),
     ]);
 
-    // 5. Persist email preview links & WhatsApp delivery status on the lead record
     await updateLead(savedLead.id, {
       emailPreviewUrl: emailResult.previewUrl,
       buyerEmailPreviewUrl: emailResult.buyerPreviewUrl,
@@ -93,6 +112,28 @@ export async function GET() {
     return NextResponse.json({ success: true, count: leads.length, leads });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed to load leads";
+    return NextResponse.json({ success: false, message: msg }, { status: 500 });
+  }
+}
+
+export async function PATCH(req: NextRequest) {
+  try {
+    const body = await req.json();
+    const parsed = patchLeadSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json(
+        { success: false, errors: parsed.error.flatten().fieldErrors, message: "Invalid update payload" },
+        { status: 400 }
+      );
+    }
+    const { id, ...patch } = parsed.data;
+    const updated = await updateLead(id, patch);
+    if (!updated) {
+      return NextResponse.json({ success: false, message: "Lead not found" }, { status: 404 });
+    }
+    return NextResponse.json({ success: true, lead: updated });
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : "Failed to update lead";
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
   }
 }

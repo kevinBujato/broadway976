@@ -14,9 +14,17 @@ import {
 } from "lucide-react";
 import HeroLeadForm from "./HeroLeadForm";
 import { useLanguage, COPY } from "@/lib/i18n";
+import {
+  SectionStyle,
+  WalkthroughBookingSettings,
+  getDefaultSectionSettings,
+} from "@/lib/landingConfig";
+import { pickText, getHeadingSizeClass, getPaddingYClass } from "@/lib/landingHelpers";
 
 interface BookingAndAgentSectionProps {
-  onSelectSlot?: (date: string, time: string) => void;
+  onSelectSlot?: (date: string, time: string, dateIso?: string) => void;
+  config?: WalkthroughBookingSettings;
+  style?: SectionStyle;
 }
 
 const WEEKDAY_LABELS = {
@@ -32,9 +40,25 @@ function isSameDay(a: Date, b: Date): boolean {
   );
 }
 
-export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgentSectionProps) {
+function toIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export default function BookingAndAgentSection({
+  onSelectSlot,
+  config,
+  style,
+}: BookingAndAgentSectionProps) {
   const { lang } = useLanguage();
   const t = COPY[lang].booking;
+  const defaults = getDefaultSectionSettings("walkthrough_booking");
+  const resolvedConfig = (config || defaults.settings) as WalkthroughBookingSettings;
+  const resolvedStyle = style || defaults.style;
+  const accentColor = resolvedStyle.accentColor || "#d95a32";
+
   const locale = lang === "es" ? "es-ES" : "en-US";
   const weekdays = WEEKDAY_LABELS[lang];
 
@@ -50,7 +74,6 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
   const formatShortDate = (d: Date) =>
     d.toLocaleDateString(locale, { month: "short", day: "numeric" });
 
-  // Build all weeks (Sun-Sat) overlapping with the current month
   const monthWeeks = useMemo(() => {
     const firstOfMonth = new Date(currentYear, currentMonth, 1);
     const lastOfMonth = new Date(currentYear, currentMonth + 1, 0);
@@ -117,6 +140,8 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
     });
   }, [selectionMode, activeWeek, selectedDate, currentMonth, today, locale, t.fullWeekLabel]);
 
+  const activeDateIso = selectionMode === "day" ? toIsoDate(selectedDate) : "";
+
   const handleSelectDay = (d: Date) => {
     if (!isDateSelectable(d)) return;
     setSelectionMode("day");
@@ -126,7 +151,8 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
     if (onSelectSlot) {
       onSelectSlot(
         d.toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric" }),
-        selectedTime
+        selectedTime,
+        toIsoDate(d)
       );
     }
   };
@@ -138,19 +164,19 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
     const first = validDays[0];
     const last = validDays[validDays.length - 1];
     const label = `${t.fullWeekLabel} (${formatShortDate(first)} – ${formatShortDate(last)})`;
-    if (onSelectSlot) onSelectSlot(label, selectedTime);
+    if (onSelectSlot) onSelectSlot(label, selectedTime, "");
   };
 
   const handlePeriodChange = (newPeriod: "morning" | "afternoon") => {
     setPeriod(newPeriod);
     const defaultSlot = newPeriod === "morning" ? morningSlots[3] : afternoonSlots[2];
     setSelectedTime(defaultSlot);
-    if (onSelectSlot) onSelectSlot(selectedDateLabel, defaultSlot);
+    if (onSelectSlot) onSelectSlot(selectedDateLabel, defaultSlot, activeDateIso);
   };
 
   const handleTimeSelect = (slot: string) => {
     setSelectedTime(slot);
-    if (onSelectSlot) onSelectSlot(selectedDateLabel, slot);
+    if (onSelectSlot) onSelectSlot(selectedDateLabel, slot, activeDateIso);
   };
 
   const weekHasAvailableDays = (idx: number): boolean => {
@@ -163,21 +189,30 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
   )}`;
 
   return (
-    <section className="py-16 sm:py-20 bg-white border-t border-slate-100">
+    <section
+      className={`${getPaddingYClass(resolvedStyle.paddingY)} border-t border-slate-100`}
+      style={{
+        backgroundColor: resolvedStyle.backgroundColor || "#ffffff",
+        color: resolvedStyle.textColor || "#0b1528",
+      }}
+    >
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Title */}
         <div className="text-center mb-10">
-          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-serif font-bold text-navy-900 tracking-tight">
-            {t.heading}
+          <h2
+            className={`${getHeadingSizeClass(resolvedStyle.headingSize)} font-serif font-bold tracking-tight`}
+            style={{ color: resolvedStyle.textColor || "#0b1528" }}
+          >
+            {pickText(resolvedConfig.heading, lang)}
           </h2>
-          <p className="mt-2 text-xs sm:text-sm text-slate-500">
-            {t.subheading}
+          <p className="mt-2 text-xs sm:text-sm opacity-75">
+            {pickText(resolvedConfig.subheading, lang)}
           </p>
         </div>
 
         {/* Calendly Style Booking Widget */}
-        <div className="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden mb-16 flex flex-col md:flex-row">
-          {/* Left panel: Summary & Agent Info */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-lg overflow-hidden mb-16 flex flex-col md:flex-row text-slate-800">
+          {/* Left panel */}
           <div className="p-6 sm:p-7 md:w-5/12 bg-slate-50 border-b md:border-b-0 md:border-r border-slate-200 flex flex-col justify-between">
             <div>
               <div className="flex items-center space-x-2 text-blue-600 font-bold text-lg mb-4">
@@ -187,10 +222,10 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
                 <span>{t.calendlyBrand}</span>
               </div>
               <h3 className="font-serif font-bold text-navy-900 text-lg mb-1.5 leading-snug">
-                {t.leftTitle}
+                {pickText(resolvedConfig.leftTitle, lang)}
               </h3>
               <p className="text-xs text-slate-600 mb-5 leading-relaxed">
-                {t.leftDesc}
+                {pickText(resolvedConfig.leftDesc, lang)}
               </p>
 
               {/* Live Selection Summary Card */}
@@ -199,7 +234,7 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
                   {t.selectedLabel}
                 </span>
                 <div className="flex items-center text-xs font-semibold text-navy-900">
-                  <CalendarIcon className="w-4 h-4 mr-2 text-terracotta-500 shrink-0" />
+                  <CalendarIcon className="w-4 h-4 mr-2 shrink-0" style={{ color: accentColor }} />
                   <span>{selectedDateLabel}</span>
                 </div>
                 <div className="flex items-center text-xs font-semibold text-navy-900">
@@ -212,7 +247,7 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
             </div>
 
             <div className="mt-6 pt-4 border-t border-slate-200/80 text-[11px] text-slate-500 font-medium">
-              {t.durationFooter}
+              {pickText(resolvedConfig.durationFooter, lang)}
             </div>
           </div>
 
@@ -224,12 +259,13 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
                 source="Calendly Inline Walk-Through Form"
                 initialDate={selectedDateLabel}
                 initialTime={`${selectedTime} (${period === "morning" ? t.morningShort : t.afternoonShort})`}
+                scheduledDateIso={activeDateIso}
+                accentColor={accentColor}
                 submitLabel={COPY[lang].form.submitInline}
                 onBack={() => setStep("pick-slot")}
               />
             ) : (
               <div className="space-y-5">
-                {/* Top Calendar Controls: Month Label + Week/Month View Toggle */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center space-x-2">
                     <span className="font-serif font-bold text-base text-navy-900 capitalize">
@@ -259,7 +295,6 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
                     )}
                   </div>
 
-                  {/* Toggle between Full Week (7 days) and Full Month */}
                   <div className="inline-flex p-0.5 bg-slate-100 rounded-lg border border-slate-200 text-[11px] font-semibold">
                     <button
                       type="button"
@@ -286,7 +321,6 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
                   </div>
                 </div>
 
-                {/* Week View (Full 7 Days + Entire Week Option) */}
                 {viewMode === "week" ? (
                   <div className="space-y-2.5">
                     <div className="grid grid-cols-7 gap-1.5 text-center">
@@ -324,7 +358,6 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
                       })}
                     </div>
 
-                    {/* Full Week Option Button */}
                     <button
                       type="button"
                       onClick={handleSelectFullWeek}
@@ -343,7 +376,6 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
                     </button>
                   </div>
                 ) : (
-                  /* Full Month Grid */
                   <div className="space-y-2">
                     <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase text-slate-400">
                       {weekdays.map((wd) => (
@@ -392,7 +424,6 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
                   </div>
                 )}
 
-                {/* Morning vs Afternoon Toggle */}
                 <div>
                   <span className="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
                     {t.timeOfDayLabel}
@@ -424,7 +455,6 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
                     </button>
                   </div>
 
-                  {/* Time Slots for Chosen Period */}
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {timeSlots.map((slot) => (
                       <button
@@ -443,14 +473,14 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
                   </div>
                 </div>
 
-                {/* Inline Action Button */}
                 <div className="pt-2">
                   <button
                     type="button"
                     onClick={() => setStep("enter-details")}
-                    className="w-full py-3 px-4 rounded-lg bg-terracotta-500 hover:bg-terracotta-600 text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition shadow-md flex items-center justify-center group"
+                    className="w-full py-3 px-4 rounded-lg text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition shadow-md flex items-center justify-center group hover:opacity-95"
+                    style={{ backgroundColor: accentColor }}
                   >
-                    {t.ctaInline}
+                    {pickText(resolvedConfig.ctaInlineLabel, lang)}
                     <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                   </button>
                 </div>
@@ -461,39 +491,56 @@ export default function BookingAndAgentSection({ onSelectSlot }: BookingAndAgent
 
         {/* Agent Testimonial & Trust Badges Row (12-Month Guarantee, NO Realtor) */}
         <div className="pt-8 border-t border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
-          {/* Left: Agent Photo & Quote */}
           <div className="md:col-span-7 flex items-center space-x-4">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-navy-900 shrink-0 border border-slate-200 shadow-sm flex items-center justify-center text-white font-serif font-black text-2xl bg-gradient-to-tr from-navy-900 to-slate-700">
-              JR
-            </div>
+            {resolvedConfig.agentImage ? (
+              <img
+                src={resolvedConfig.agentImage}
+                alt={resolvedConfig.agentName}
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl object-cover shrink-0 border border-slate-200 shadow-sm"
+              />
+            ) : (
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl overflow-hidden bg-navy-900 shrink-0 border border-slate-200 shadow-sm flex items-center justify-center text-white font-serif font-black text-2xl bg-gradient-to-tr from-navy-900 to-slate-700">
+                {resolvedConfig.agentInitials || "JR"}
+              </div>
+            )}
             <div>
-              <p className="font-serif italic text-xs sm:text-sm text-slate-700 leading-relaxed mb-1.5">
-                &ldquo;{t.quote}&rdquo;
+              <p className="font-serif italic text-xs sm:text-sm opacity-85 leading-relaxed mb-1.5">
+                &ldquo;{pickText(resolvedConfig.quote, lang)}&rdquo;
               </p>
-              <p className="font-bold text-navy-900 text-xs sm:text-sm">
-                Joel Rubiera
+              <p className="font-bold text-xs sm:text-sm" style={{ color: resolvedStyle.textColor || "#0b1528" }}>
+                {resolvedConfig.agentName || "Joel Rubiera"}
               </p>
-              <p className="text-[11px] text-slate-500">
-                {t.agentRole}
+              <p className="text-[11px] opacity-65">
+                {pickText(resolvedConfig.agentRole, lang)}
               </p>
             </div>
           </div>
 
-          {/* Right: Accreditations & Trust Badges (12-Month Guarantee + Equal Housing, Realtor removed) */}
           <div className="md:col-span-5 flex flex-wrap items-center justify-start md:justify-end gap-6 sm:gap-8 opacity-85">
-            <div className="flex flex-col items-center text-slate-700 text-center">
-              <ShieldCheck className="w-6 h-6 text-navy-900 mb-0.5" />
-              <span className="text-[9px] uppercase font-bold tracking-tight">{t.warrantyTitle}</span>
-              <span className="text-[8px] text-slate-500 font-semibold">{t.warrantySub}</span>
+            <div className="flex flex-col items-center text-center">
+              <ShieldCheck className="w-6 h-6 mb-0.5" style={{ color: resolvedStyle.textColor || "#0b1528" }} />
+              <span className="text-[9px] uppercase font-bold tracking-tight">
+                {pickText(resolvedConfig.warrantyTitle, lang)}
+              </span>
+              <span className="text-[8px] opacity-75 font-semibold">
+                {pickText(resolvedConfig.warrantySub, lang)}
+              </span>
             </div>
 
-            <div className="flex flex-col items-center text-slate-700 text-center">
-              <svg className="w-6 h-6 text-navy-900 mb-0.5" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 2L2 9.5V21h7v-6h6v6h7V9.5L12 2zm0 3.3l5.5 4.125V18.5h-2v-6H8.5v6h-2V9.425L12 5.3z" />
-              </svg>
-              <span className="text-[9px] uppercase font-bold tracking-tight">{t.equalTitle}</span>
-              <span className="text-[8px] text-slate-500">{t.equalSub}</span>
-            </div>
+            {resolvedConfig.showEqualHousingBadge !== false && (
+              <div className="flex flex-col items-center text-center">
+                <svg
+                  className="w-6 h-6 mb-0.5"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  style={{ color: resolvedStyle.textColor || "#0b1528" }}
+                >
+                  <path d="M12 2L2 9.5V21h7v-6h6v6h7V9.5L12 2zm0 3.3l5.5 4.125V18.5h-2v-6H8.5v6h-2V9.425L12 5.3z" />
+                </svg>
+                <span className="text-[9px] uppercase font-bold tracking-tight">{t.equalTitle}</span>
+                <span className="text-[8px] opacity-70">{t.equalSub}</span>
+              </div>
+            )}
           </div>
         </div>
       </div>

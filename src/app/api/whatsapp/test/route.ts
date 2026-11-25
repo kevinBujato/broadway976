@@ -21,6 +21,8 @@ export async function POST(req: NextRequest) {
       temperature: "hot",
       preferredDate: "Nov 26",
       preferredTime: "11:00 AM (Morning)",
+      scheduledDateIso: "2026-11-26",
+      visitStatus: "confirmed",
       createdAt: new Date().toISOString(),
       status: "new",
       source: "Admin WhatsApp Test",

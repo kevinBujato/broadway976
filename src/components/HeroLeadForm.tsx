@@ -7,18 +7,26 @@ import { useLanguage, COPY } from "@/lib/i18n";
 interface HeroLeadFormProps {
   initialDate?: string;
   initialTime?: string;
+  scheduledDateIso?: string;
   source?: string;
   variant?: "dark" | "light";
   submitLabel?: string;
+  disclaimerText?: string;
+  formBackgroundColor?: string;
+  accentColor?: string;
   onBack?: () => void;
 }
 
 export default function HeroLeadForm({
   initialDate = "",
   initialTime = "",
+  scheduledDateIso = "",
   source = "Boston Hero Lead Form",
   variant = "dark",
   submitLabel,
+  disclaimerText,
+  formBackgroundColor = "#0b1528",
+  accentColor = "#d95a32",
   onBack,
 }: HeroLeadFormProps) {
   const { lang } = useLanguage();
@@ -31,6 +39,7 @@ export default function HeroLeadForm({
     mortgagePreApproval: "Yes - Pre-Approved",
     preferredDate: initialDate,
     preferredTime: initialTime,
+    scheduledDateIso,
     honeypot: "",
   });
 
@@ -39,8 +48,9 @@ export default function HeroLeadForm({
       ...prev,
       preferredDate: initialDate || prev.preferredDate,
       preferredTime: initialTime || prev.preferredTime,
+      scheduledDateIso: scheduledDateIso || prev.scheduledDateIso,
     }));
-  }, [initialDate, initialTime]);
+  }, [initialDate, initialTime, scheduledDateIso]);
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -120,12 +130,15 @@ export default function HeroLeadForm({
 
   const containerClasses = isLight
     ? "w-full text-slate-800"
-    : "w-full bg-navy-900 text-white rounded-xl p-5 sm:p-6 shadow-xl border border-slate-700/80";
+    : "w-full text-white rounded-xl p-5 sm:p-6 shadow-xl border border-slate-700/80";
 
   const resolvedSubmitLabel = submitLabel || t.submitDefault;
 
   return (
-    <div className={containerClasses}>
+    <div
+      className={containerClasses}
+      style={!isLight ? { backgroundColor: formBackgroundColor } : undefined}
+    >
       {submitStatus === "success" ? (
         <div className="py-4 text-center">
           <div className="w-12 h-12 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-3">
@@ -185,7 +198,8 @@ export default function HeroLeadForm({
           <div className="flex gap-2 justify-center flex-wrap">
             <a
               href="tel:6173889697"
-              className="inline-flex items-center justify-center px-4 py-2 rounded-lg bg-terracotta-500 hover:bg-terracotta-600 text-white font-semibold text-xs transition"
+              className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-white font-semibold text-xs transition hover:opacity-90"
+              style={{ backgroundColor: accentColor }}
             >
               <Phone className="w-3.5 h-3.5 mr-1" /> {t.success.callNow}
             </a>
@@ -200,6 +214,7 @@ export default function HeroLeadForm({
                   mortgagePreApproval: "Yes - Pre-Approved",
                   preferredDate: initialDate,
                   preferredTime: initialTime,
+                  scheduledDateIso,
                   honeypot: "",
                 });
                 if (onBack) onBack();
@@ -334,7 +349,8 @@ export default function HeroLeadForm({
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full py-3 px-4 rounded bg-terracotta-500 hover:bg-terracotta-600 active:bg-terracotta-700 text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition shadow-md flex items-center justify-center disabled:opacity-75"
+            className="w-full py-3 px-4 rounded text-white font-bold text-xs sm:text-sm uppercase tracking-wider transition shadow-md flex items-center justify-center disabled:opacity-75 hover:opacity-95"
+            style={{ backgroundColor: accentColor }}
           >
             {isSubmitting ? (
               <>
@@ -347,7 +363,7 @@ export default function HeroLeadForm({
 
           {/* Disclaimer Text */}
           <p className="text-[9.5px] text-center leading-tight pt-1 text-slate-400">
-            {t.disclaimer}
+            {disclaimerText || t.disclaimer}
           </p>
         </form>
       )}
