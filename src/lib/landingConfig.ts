@@ -62,6 +62,7 @@ export interface HeroSettings {
   formBackgroundColor: string;
   formButtonLabel: BilingualText;
   formDisclaimer: BilingualText;
+  locationAddress?: string;
 }
 
 export interface SpecItem {

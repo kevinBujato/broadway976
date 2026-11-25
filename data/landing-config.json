@@ -1,6 +1,6 @@
 {
-  "version": 1,
-  "updatedAt": "2026-11-25T00:58:35.057Z",
+  "version": 2,
+  "updatedAt": "2026-11-25T01:42:44.817Z",
   "theme": {
     "fontPairing": "playfair_inter",
     "primaryColor": "#0b1528",
@@ -9,7 +9,7 @@
     "borderRadius": "rounded-xl"
   },
   "header": {
-    "brandTop": "BOSTON",
+    "brandTop": "Haverhill",
     "brandSub": "PREMIER LIVING",
     "phone": "(617) 388-9697",
     "showLanguageSwitcher": true,
@@ -33,8 +33,8 @@
       },
       "settings": {
         "title": {
-          "en": "Stunning 3-Bed, 2.5-Bath Turnkey Home in Boston",
-          "es": "Espectacular Casa Turnkey de 3 Hab. y 2.5 Baños en Boston"
+          "en": "Stunning New Construction 3-Bed, 2.5-Bath Turnkey Home in Haverhill, MA",
+          "es": "Espectacular Casa Nueva de 3 Hab. y 2.5 Baños en Haverhill, MA"
         },
         "subtitle": {
           "en": "Steps from MBTA, top schools & dining. Includes private 2-car parking and modern upgrades.",

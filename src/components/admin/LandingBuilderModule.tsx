@@ -958,6 +958,24 @@ export default function LandingBuilderModule({
                   {/* HERO EDITOR */}
                   {selectedSection.type === "hero" && (
                     <>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#3D312A] mb-1">
+                          {es ? "Dirección Google Maps" : "Google Maps Address"}
+                        </label>
+                        <input
+                          type="text"
+                          value={
+                            selectedSection.settings.locationAddress ??
+                            "976 Broadway, Haverhill, MA 01832"
+                          }
+                          onChange={(e) =>
+                            updateSectionSettings(selectedSection.id, {
+                              locationAddress: e.target.value,
+                            })
+                          }
+                          className="w-full px-3 py-1.5 rounded-lg bg-[#FAF7F2] border border-[#EAE4DC] text-xs text-[#2B1B12]"
+                        />
+                      </div>
                       <BilingualInput
                         label="Título Principal"
                         multiline

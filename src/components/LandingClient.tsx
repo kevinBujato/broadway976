@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Header from "@/components/Header";
 import HeroLeadForm from "@/components/HeroLeadForm";
+import PropertyLocationBar from "@/components/PropertyLocationBar";
 import HeroVisual from "@/components/HeroVisual";
 import QuickSpecsBar from "@/components/QuickSpecsBar";
 import InteriorUpgradesSection from "@/components/InteriorUpgradesSection";
@@ -191,7 +192,7 @@ function LandingContent({ initialConfig }: LandingClientProps) {
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div id="schedule-tour" className="lg:col-span-5 w-full">
+              <div id="schedule-tour" className="lg:col-span-5 w-full space-y-4">
                 <HeroLeadForm
                   initialDate={selectedTourDate}
                   initialTime={selectedTourTime}
@@ -200,6 +201,10 @@ function LandingContent({ initialConfig }: LandingClientProps) {
                   accentColor={section.style?.accentColor || config.theme.accentColor}
                   submitLabel={pickText(s.formButtonLabel, lang)}
                   disclaimerText={pickText(s.formDisclaimer, lang)}
+                />
+                <PropertyLocationBar
+                  address={s.locationAddress || "976 Broadway, Haverhill, MA 01832"}
+                  accentColor={section.style?.accentColor || config.theme.accentColor}
                 />
               </div>
 
