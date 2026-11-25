@@ -14,27 +14,32 @@ import {
   Mail,
 } from "lucide-react";
 import {
+  AdminLang,
   AdminSettings,
   LeadTemperature,
   WhatsAppProvider,
 } from "./adminTypes";
 
-const TEMP_STYLES: Record<LeadTemperature, { label: string; cls: string }> = {
+const TEMP_STYLES: Record<LeadTemperature, { esLabel: string; enLabel: string; cls: string }> = {
   hot: {
-    label: "🔥 Hot (Caliente)",
+    esLabel: "Caliente (Hot)",
+    enLabel: "Hot",
     cls: "bg-[#FFF1F2] text-[#BE123C] border border-[#FECDD3]",
   },
   warm: {
-    label: "🌤️ Warm (Tibio)",
+    esLabel: "Tibio (Warm)",
+    enLabel: "Warm",
     cls: "bg-[#FEF6E6] text-[#B45309] border border-[#FDE68A]",
   },
   cold: {
-    label: "❄️ Cold (Frío)",
+    esLabel: "Frío (Cold)",
+    enLabel: "Cold",
     cls: "bg-[#F0F9FF] text-[#0369A1] border border-[#BAE6FD]",
   },
 };
 
 export function EmailFunnelModule({
+  lang = "es",
   settings,
   setSettings,
   onSave,
@@ -42,6 +47,7 @@ export function EmailFunnelModule({
   saveFeedback,
   onRefreshLeads,
 }: {
+  lang?: AdminLang;
   settings: AdminSettings;
   setSettings: (s: AdminSettings) => void;
   onSave: (e: React.FormEvent) => void;
@@ -49,6 +55,7 @@ export function EmailFunnelModule({
   saveFeedback: string;
   onRefreshLeads: () => void;
 }) {
+  const es = lang === "es";
   const [activeTemplateTab, setActiveTemplateTab] = useState<LeadTemperature>("hot");
   const [testingFlow, setTestingFlow] = useState(false);
   const [testResult, setTestResult] = useState<{
@@ -95,25 +102,29 @@ export function EmailFunnelModule({
     <form onSubmit={onSave} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-[#8C7B70]">
-            <span className="w-2 h-2 rounded-full bg-[#7D4028] mr-2"></span>
-            BOSTON PREMIER LIVING • AUTOMATIZACIÓN EMAIL
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#2B1B12] mt-1">
-            Embudo de Correos
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#2B1B12]">
+            {es ? "Embudo de Correos" : "Email Funnel"}
           </h1>
           <p className="text-xs sm:text-sm text-[#6B5D54] mt-1">
-            Envía automáticamente una alerta al administrador y un correo personalizado al comprador según su estado Hot, Warm o Cold.
+            {es
+              ? "Alerta automática al administrador y respuesta segmentada Hot, Warm o Cold."
+              : "Admin alert notifications and Hot, Warm, or Cold buyer auto-responders."}
           </p>
         </div>
 
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center px-5 py-2.5 rounded-xl bg-[#7D4028] hover:bg-[#66331F] text-white font-bold text-xs transition shadow-xs disabled:opacity-60 self-start sm:self-auto"
+          className="inline-flex items-center px-5 py-2.5 rounded-xl bg-[#7D4028] hover:bg-[#66331F] text-white font-bold text-xs transition disabled:opacity-60 self-start sm:self-auto"
         >
           <Save className="w-4 h-4 mr-2" />
-          {saving ? "Guardando..." : "Guardar Configuración"}
+          {saving
+            ? es
+              ? "Guardando..."
+              : "Saving..."
+            : es
+            ? "Guardar Configuración"
+            : "Save Settings"}
         </button>
       </div>
 
@@ -123,11 +134,11 @@ export function EmailFunnelModule({
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-[#EAE4DC] p-6 shadow-2xs space-y-6">
+      <div className="bg-white rounded-2xl border border-[#EAE4DC] p-6 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
             <label className="block text-xs font-bold text-[#3D312A] mb-1.5">
-              Correo de Notificación del Administrador
+              {es ? "Correo de Notificación del Administrador" : "Admin Notification Email"}
             </label>
             <div className="relative">
               <Mail className="w-4 h-4 text-[#8C7B70] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -152,7 +163,9 @@ export function EmailFunnelModule({
                 className="w-4 h-4 accent-[#7D4028] rounded"
               />
               <span className="text-xs sm:text-sm text-[#3D312A] font-medium">
-                Enviar alerta inmediata al Administrador por cada nuevo lead
+                {es
+                  ? "Enviar alerta inmediata al Administrador por cada nuevo lead"
+                  : "Send immediate alert email to Admin on every new lead"}
               </span>
             </label>
 
@@ -166,7 +179,9 @@ export function EmailFunnelModule({
                 className="w-4 h-4 accent-[#7D4028] rounded"
               />
               <span className="text-xs sm:text-sm text-[#3D312A] font-medium">
-                Enviar correo automático personalizado al Comprador (Hot / Warm / Cold)
+                {es
+                  ? "Enviar correo automático al Comprador (Hot / Warm / Cold)"
+                  : "Send automated buyer response email (Hot / Warm / Cold)"}
               </span>
             </label>
           </div>
@@ -187,7 +202,7 @@ export function EmailFunnelModule({
                       : "bg-[#FAF7F2] text-[#6B5D54] border-[#EAE4DC] hover:text-[#2B1B12]"
                   }`}
                 >
-                  {TEMP_STYLES[tier].label}
+                  {es ? TEMP_STYLES[tier].esLabel : TEMP_STYLES[tier].enLabel}
                 </button>
               ))}
             </div>
@@ -203,7 +218,9 @@ export function EmailFunnelModule({
           <div className="space-y-4 bg-[#FAF7F2] p-5 rounded-xl border border-[#EAE4DC]">
             <div>
               <label className="block text-xs font-bold text-[#3D312A] mb-1">
-                Asunto del Correo ({activeTemplateTab.toUpperCase()})
+                {es
+                  ? `Asunto del Correo (${activeTemplateTab.toUpperCase()})`
+                  : `Email Subject (${activeTemplateTab.toUpperCase()})`}
               </label>
               <input
                 type="text"
@@ -226,7 +243,9 @@ export function EmailFunnelModule({
 
             <div>
               <label className="block text-xs font-bold text-[#3D312A] mb-1">
-                Cuerpo del Mensaje ({activeTemplateTab.toUpperCase()})
+                {es
+                  ? `Cuerpo del Mensaje (${activeTemplateTab.toUpperCase()})`
+                  : `Message Body (${activeTemplateTab.toUpperCase()})`}
               </label>
               <textarea
                 rows={7}
@@ -252,7 +271,9 @@ export function EmailFunnelModule({
         {/* Live Funnel Test Row */}
         <div className="pt-4 border-t border-[#F2EDE6] flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-[#6B5D54] mr-1">Probar Embudo en Vivo:</span>
+            <span className="text-xs font-semibold text-[#6B5D54] mr-1">
+              {es ? "Probar Embudo:" : "Test Funnel:"}
+            </span>
             {(["hot", "warm", "cold"] as LeadTemperature[]).map((tier) => (
               <button
                 key={tier}
@@ -262,7 +283,7 @@ export function EmailFunnelModule({
                 className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#F1EAE0] border border-[#EAE4DC] text-xs font-bold text-[#2B1B12] transition disabled:opacity-50"
               >
                 <Send className="w-3 h-3 mr-1.5 text-[#7D4028]" />
-                Probar {tier.toUpperCase()}
+                {es ? `Probar ${tier.toUpperCase()}` : `Test ${tier.toUpperCase()}`}
               </button>
             ))}
           </div>
@@ -276,7 +297,8 @@ export function EmailFunnelModule({
                   rel="noreferrer"
                   className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#F0F9FF] text-[#0369A1] border border-[#BAE6FD] font-semibold"
                 >
-                  Ver Mail Admin <ExternalLink className="w-3 h-3 ml-1" />
+                  {es ? "Ver Mail Admin" : "View Admin Email"}{" "}
+                  <ExternalLink className="w-3 h-3 ml-1" />
                 </a>
               )}
               {testResult.buyerEmailPreviewUrl && (
@@ -286,7 +308,8 @@ export function EmailFunnelModule({
                   rel="noreferrer"
                   className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0] font-semibold"
                 >
-                  Ver Mail Comprador <ExternalLink className="w-3 h-3 ml-1" />
+                  {es ? "Ver Mail Comprador" : "View Buyer Email"}{" "}
+                  <ExternalLink className="w-3 h-3 ml-1" />
                 </a>
               )}
             </div>
@@ -298,18 +321,21 @@ export function EmailFunnelModule({
 }
 
 export function WhatsAppCloudModule({
+  lang = "es",
   settings,
   setSettings,
   onSave,
   saving,
   saveFeedback,
 }: {
+  lang?: AdminLang;
   settings: AdminSettings;
   setSettings: (s: AdminSettings) => void;
   onSave: (e: React.FormEvent) => void;
   saving: boolean;
   saveFeedback: string;
 }) {
+  const es = lang === "es";
   const [showMetaToken, setShowMetaToken] = useState(false);
   const [testingWhatsApp, setTestingWhatsApp] = useState(false);
   const [waTestResult, setWaTestResult] = useState<{
@@ -345,25 +371,29 @@ export function WhatsAppCloudModule({
     <form onSubmit={onSave} className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-[#8C7B70]">
-            <span className="w-2 h-2 rounded-full bg-[#047857] mr-2"></span>
-            BOSTON PREMIER LIVING • NOTIFICACIONES WHATSAPP
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#2B1B12] mt-1">
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#2B1B12]">
             Meta WhatsApp Cloud
           </h1>
           <p className="text-xs sm:text-sm text-[#6B5D54] mt-1">
-            Configura las notificaciones automáticas a tu WhatsApp vía Meta Cloud API, CallMeBot, Twilio o Webhook.
+            {es
+              ? "Notificaciones por WhatsApp mediante Meta Cloud API, CallMeBot, Twilio o Webhook."
+              : "WhatsApp notifications via Meta Cloud API, CallMeBot, Twilio, or Webhook."}
           </p>
         </div>
 
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center px-5 py-2.5 rounded-xl bg-[#7D4028] hover:bg-[#66331F] text-white font-bold text-xs transition shadow-xs disabled:opacity-60 self-start sm:self-auto"
+          className="inline-flex items-center px-5 py-2.5 rounded-xl bg-[#7D4028] hover:bg-[#66331F] text-white font-bold text-xs transition disabled:opacity-60 self-start sm:self-auto"
         >
           <Save className="w-4 h-4 mr-2" />
-          {saving ? "Guardando..." : "Guardar Configuración"}
+          {saving
+            ? es
+              ? "Guardando..."
+              : "Saving..."
+            : es
+            ? "Guardar Configuración"
+            : "Save Settings"}
         </button>
       </div>
 
@@ -373,12 +403,12 @@ export function WhatsAppCloudModule({
         </div>
       )}
 
-      <div className="bg-white rounded-2xl border border-[#EAE4DC] p-6 shadow-2xs space-y-5">
+      <div className="bg-white rounded-2xl border border-[#EAE4DC] p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F2EDE6] pb-4">
           <div className="flex items-center space-x-2">
             <MessageCircle className="w-5 h-5 text-[#047857]" />
             <span className="font-serif font-bold text-lg text-[#2B1B12]">
-              Conexión de Proveedor WhatsApp
+              {es ? "Conexión de Proveedor WhatsApp" : "WhatsApp Provider Setup"}
             </span>
           </div>
 
@@ -394,13 +424,17 @@ export function WhatsAppCloudModule({
               }
               className="w-4 h-4 accent-[#047857] rounded"
             />
-            <span className="text-xs font-bold text-[#2B1B12]">Activar Push Automático</span>
+            <span className="text-xs font-bold text-[#2B1B12]">
+              {es ? "Activar Envío Automático" : "Enable Auto-Send"}
+            </span>
           </label>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-[#3D312A] mb-1">Proveedor</label>
+            <label className="block text-xs font-bold text-[#3D312A] mb-1">
+              {es ? "Proveedor" : "Provider"}
+            </label>
             <select
               value={settings.whatsapp.provider}
               onChange={(e) =>
@@ -414,16 +448,22 @@ export function WhatsAppCloudModule({
               }
               className="w-full px-3 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE4DC] text-sm text-[#2B1B12]"
             >
-              <option value="meta_cloud">Meta WhatsApp Cloud API (Oficial)</option>
-              <option value="callmebot">CallMeBot (Alerta Personal Gratuita)</option>
+              <option value="meta_cloud">
+                {es ? "Meta WhatsApp Cloud API (Oficial)" : "Meta WhatsApp Cloud API (Official)"}
+              </option>
+              <option value="callmebot">CallMeBot</option>
               <option value="twilio">Twilio WhatsApp API</option>
-              <option value="webhook">Webhook Personalizado (Make / Zapier / n8n)</option>
+              <option value="webhook">
+                {es ? "Webhook Personalizado (Make / Zapier / n8n)" : "Custom Webhook (Make / Zapier / n8n)"}
+              </option>
             </select>
           </div>
 
           <div>
             <label className="block text-xs font-bold text-[#3D312A] mb-1">
-              Número WhatsApp Destino (código de país + número, ej. 16173889697)
+              {es
+                ? "Teléfono Destino (código de país + número, ej. 16173889697)"
+                : "Target Phone Number (country code + number, e.g. 16173889697)"}
             </label>
             <input
               type="text"
@@ -458,10 +498,16 @@ export function WhatsAppCloudModule({
                 type="button"
                 disabled={testingWhatsApp}
                 onClick={handleTestWhatsApp}
-                className="inline-flex items-center px-3.5 py-2 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white font-bold text-xs transition shadow-2xs disabled:opacity-50"
+                className="inline-flex items-center px-3.5 py-2 rounded-xl bg-[#047857] hover:bg-[#065F46] text-white font-bold text-xs transition disabled:opacity-50"
               >
                 <Send className="w-3.5 h-3.5 mr-1.5" />
-                {testingWhatsApp ? "Enviando..." : "Enviar Prueba WhatsApp"}
+                {testingWhatsApp
+                  ? es
+                    ? "Enviando..."
+                    : "Sending..."
+                  : es
+                  ? "Enviar Prueba WhatsApp"
+                  : "Send Test WhatsApp"}
               </button>
             </div>
 
@@ -550,7 +596,9 @@ export function WhatsAppCloudModule({
             </div>
 
             <div className="pt-3 border-t border-[#EAE4DC] space-y-3">
-              <span className="block text-xs font-bold text-[#3D312A]">Formato de Envío</span>
+              <span className="block text-xs font-bold text-[#3D312A]">
+                {es ? "Formato de Envío" : "Message Format"}
+              </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button
                   type="button"
@@ -567,13 +615,17 @@ export function WhatsAppCloudModule({
                   }`}
                 >
                   <div className="flex items-center justify-between text-xs font-bold">
-                    <span>Plantilla Aprobada (Recomendado 24/7)</span>
+                    <span>
+                      {es ? "Plantilla Aprobada (24/7)" : "Approved Template (24/7)"}
+                    </span>
                     {settings.whatsapp.metaMessageType === "template" && (
                       <Check className="w-4 h-4 text-[#047857]" />
                     )}
                   </div>
                   <p className="text-[11px] opacity-80 mt-1">
-                    Permite iniciar alertas aunque no haya chat abierto en las últimas 24 h.
+                    {es
+                      ? "Permite iniciar alertas aunque no haya chat abierto en las últimas 24 h."
+                      : "Sends outbound alerts anytime without an active 24h window."}
                   </p>
                 </button>
 
@@ -592,13 +644,15 @@ export function WhatsAppCloudModule({
                   }`}
                 >
                   <div className="flex items-center justify-between text-xs font-bold">
-                    <span>Texto Libre (Ventana 24h)</span>
+                    <span>{es ? "Texto Libre (Ventana 24h)" : "Free Text (24h Window)"}</span>
                     {settings.whatsapp.metaMessageType === "text" && (
                       <Check className="w-4 h-4 text-[#047857]" />
                     )}
                   </div>
                   <p className="text-[11px] opacity-80 mt-1">
-                    Envía el mensaje completo directamente dentro de una conversación activa.
+                    {es
+                      ? "Envía el mensaje completo dentro de una conversación activa."
+                      : "Sends full message text inside an active customer window."}
                   </p>
                 </button>
               </div>

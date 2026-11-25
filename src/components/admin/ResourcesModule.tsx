@@ -11,14 +11,16 @@ import {
   Image as ImageIcon,
   FolderOpen,
 } from "lucide-react";
-import { MediaAsset } from "./adminTypes";
+import { AdminLang, MediaAsset } from "./adminTypes";
 
 interface ResourcesModuleProps {
+  lang: AdminLang;
   assets: MediaAsset[];
   onRefreshAssets: () => void;
 }
 
-export default function ResourcesModule({ assets, onRefreshAssets }: ResourcesModuleProps) {
+export default function ResourcesModule({ lang, assets, onRefreshAssets }: ResourcesModuleProps) {
+  const es = lang === "es";
   const [categoryFilter, setCategoryFilter] = useState<
     "all" | "property" | "gallery" | "documents" | "uploads"
   >("all");
@@ -80,15 +82,13 @@ export default function ResourcesModule({ assets, onRefreshAssets }: ResourcesMo
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <span className="inline-flex items-center text-[11px] font-bold uppercase tracking-wider text-[#8C7B70]">
-            <span className="w-2 h-2 rounded-full bg-[#7D4028] mr-2"></span>
-            BOSTON PREMIER LIVING • BIBLIOTECA MULTIMEDIA
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#2B1B12] mt-1">
-            Recursos
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#2B1B12]">
+            {es ? "Recursos" : "Resources"}
           </h1>
           <p className="text-xs sm:text-sm text-[#6B5D54] mt-1">
-            Almacena y gestiona todas las imágenes y PDFs que usa la landing page y el constructor visual.
+            {es
+              ? "Imágenes y documentos PDF usados en la landing page y en el editor."
+              : "Images and PDF documents used by the landing page and section editor."}
           </p>
         </div>
 
@@ -104,10 +104,16 @@ export default function ResourcesModule({ assets, onRefreshAssets }: ResourcesMo
             type="button"
             disabled={uploading}
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center px-4 py-2.5 rounded-xl bg-[#7D4028] hover:bg-[#66331F] text-white text-xs font-semibold transition shadow-xs disabled:opacity-60"
+            className="inline-flex items-center px-4 py-2.5 rounded-xl bg-[#7D4028] hover:bg-[#66331F] text-white text-xs font-semibold transition disabled:opacity-60"
           >
             <Upload className="w-4 h-4 mr-1.5" />
-            {uploading ? "Subiendo archivo..." : "Subir Imagen o PDF"}
+            {uploading
+              ? es
+                ? "Subiendo..."
+                : "Uploading..."
+              : es
+              ? "Subir Imagen o PDF"
+              : "Upload Image or PDF"}
           </button>
         </div>
       </div>
@@ -119,15 +125,15 @@ export default function ResourcesModule({ assets, onRefreshAssets }: ResourcesMo
       )}
 
       {/* Summary & Filter Pills */}
-      <div className="bg-white rounded-2xl p-4 sm:px-6 border border-[#EAE4DC] shadow-2xs flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl p-4 sm:px-6 border border-[#EAE4DC] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2">
           {(
             [
-              { id: "all", label: `Todos (${assets.length})` },
-              { id: "property", label: "Imágenes Principales" },
-              { id: "gallery", label: "Galería 3D" },
+              { id: "all", label: `${es ? "Todos" : "All"} (${assets.length})` },
+              { id: "property", label: es ? "Imágenes Principales" : "Property Photos" },
+              { id: "gallery", label: es ? "Galería 3D" : "3D Gallery" },
               { id: "documents", label: `PDFs (${pdfsCount})` },
-              { id: "uploads", label: "Subidos Personalizados" },
+              { id: "uploads", label: es ? "Subidos" : "Uploaded" },
             ] as const
           ).map((tab) => (
             <button
@@ -147,7 +153,8 @@ export default function ResourcesModule({ assets, onRefreshAssets }: ResourcesMo
 
         <div className="flex items-center gap-4 text-xs text-[#6B5D54]">
           <span className="inline-flex items-center">
-            <ImageIcon className="w-3.5 h-3.5 mr-1 text-[#7D4028]" /> {imagesCount} imágenes
+            <ImageIcon className="w-3.5 h-3.5 mr-1 text-[#7D4028]" /> {imagesCount}{" "}
+            {es ? "imágenes" : "images"}
           </span>
           <span className="inline-flex items-center">
             <FileText className="w-3.5 h-3.5 mr-1 text-[#7D4028]" /> {pdfsCount} PDFs
@@ -159,14 +166,14 @@ export default function ResourcesModule({ assets, onRefreshAssets }: ResourcesMo
       {filtered.length === 0 ? (
         <div className="bg-white rounded-2xl p-12 border border-[#EAE4DC] text-center text-sm text-[#8C7B70]">
           <FolderOpen className="w-8 h-8 mx-auto mb-2 text-[#B5A89E]" />
-          No hay archivos en esta categoría todavía.
+          {es ? "No hay archivos en esta categoría." : "No files in this category."}
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
           {filtered.map((asset) => (
             <div
               key={asset.id}
-              className="bg-white rounded-2xl border border-[#EAE4DC] overflow-hidden shadow-2xs flex flex-col justify-between group"
+              className="bg-white rounded-2xl border border-[#EAE4DC] overflow-hidden flex flex-col justify-between group"
             >
               <div className="relative aspect-[16/10] bg-[#FAF7F2] border-b border-[#F2EDE6] flex items-center justify-center overflow-hidden">
                 {asset.type === "image" ? (
@@ -178,7 +185,7 @@ export default function ResourcesModule({ assets, onRefreshAssets }: ResourcesMo
                 ) : (
                   <div className="flex flex-col items-center justify-center text-[#7D4028] p-4">
                     <FileText className="w-10 h-10 mb-1.5" />
-                    <span className="text-[11px] font-bold uppercase tracking-wider">Documento PDF</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider">PDF</span>
                   </div>
                 )}
                 <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/90 text-[#3D312A] border border-[#EAE4DC]">
@@ -203,11 +210,12 @@ export default function ResourcesModule({ assets, onRefreshAssets }: ResourcesMo
                   >
                     {copiedUrl === asset.url ? (
                       <>
-                        <Check className="w-3 h-3 mr-1 text-[#047857]" /> Copiado
+                        <Check className="w-3 h-3 mr-1 text-[#047857]" />{" "}
+                        {es ? "Copiado" : "Copied"}
                       </>
                     ) : (
                       <>
-                        <Copy className="w-3 h-3 mr-1" /> Copiar ruta
+                        <Copy className="w-3 h-3 mr-1" /> {es ? "Copiar ruta" : "Copy path"}
                       </>
                     )}
                   </button>

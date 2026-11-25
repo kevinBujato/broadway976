@@ -10,24 +10,22 @@ import {
   MessageCircle,
   FolderOpen,
   ChevronRight,
-  RefreshCw,
   ExternalLink,
-  AlertTriangle,
   Menu,
   X,
 } from "lucide-react";
-import { AdminModuleId } from "./adminTypes";
+import { AdminLang, AdminModuleId } from "./adminTypes";
 
 interface AdminTopBarProps {
-  loading: boolean;
-  onRefresh: () => void;
+  lang: AdminLang;
+  setLang: (l: AdminLang) => void;
   mobileOpen: boolean;
   setMobileOpen: (v: boolean) => void;
 }
 
 export function AdminTopBar({
-  loading,
-  onRefresh,
+  lang,
+  setLang,
   mobileOpen,
   setMobileOpen,
 }: AdminTopBarProps) {
@@ -44,43 +42,59 @@ export function AdminTopBar({
             {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
 
-          <div className="w-9 h-9 rounded-lg bg-[#7D4028] text-white font-serif font-black text-lg flex items-center justify-center shadow-xs shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-[#7D4028] text-white font-serif font-bold text-lg flex items-center justify-center shrink-0">
             B
           </div>
 
           <div>
-            <div className="flex items-center space-x-2">
-              <span className="font-sans font-bold text-sm sm:text-base text-[#2B1B12] tracking-tight">
-                BOSTON PREMIER LIVING
-              </span>
-              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#10B981] mr-1"></span>
-                En Línea
-              </span>
-            </div>
+            <span className="block font-sans font-bold text-sm sm:text-base text-[#2B1B12] tracking-tight">
+              BOSTON PREMIER LIVING
+            </span>
             <p className="text-[11px] text-[#8C7B70] hidden sm:block">
-              976 Broadway, Haverhill MA • CRM Inmobiliario / Embudo &amp; Constructor
+              976 Broadway, Haverhill MA
             </p>
           </div>
         </div>
 
         <div className="flex items-center space-x-2.5">
+          {/* Global Language Switcher */}
+          <div
+            className="inline-flex p-0.5 rounded-lg bg-[#FAF7F2] border border-[#EAE4DC]"
+            role="group"
+            aria-label="Language switch"
+          >
+            <button
+              type="button"
+              onClick={() => setLang("en")}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition ${
+                lang === "en"
+                  ? "bg-white text-[#2B1B12] shadow-2xs border border-[#EAE4DC]"
+                  : "text-[#6B5D54] hover:text-[#2B1B12]"
+              }`}
+            >
+              EN
+            </button>
+            <button
+              type="button"
+              onClick={() => setLang("es")}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold transition ${
+                lang === "es"
+                  ? "bg-white text-[#2B1B12] shadow-2xs border border-[#EAE4DC]"
+                  : "text-[#6B5D54] hover:text-[#2B1B12]"
+              }`}
+            >
+              ES
+            </button>
+          </div>
+
           <Link
             href="/"
             target="_blank"
             className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#F1EAE0] text-[#3D312A] border border-[#EAE4DC] text-xs font-semibold transition"
           >
             <ExternalLink className="w-3.5 h-3.5 mr-1.5 text-[#7D4028]" />
-            Ver Landing
+            {lang === "es" ? "Ver Landing" : "View Landing"}
           </Link>
-          <button
-            type="button"
-            onClick={onRefresh}
-            className="inline-flex items-center px-3 py-1.5 rounded-lg bg-white hover:bg-[#FAF7F2] text-[#3D312A] border border-[#EAE4DC] text-xs font-semibold transition"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 mr-1.5 ${loading ? "animate-spin" : ""}`} />
-            Sincronizar
-          </button>
         </div>
       </div>
     </header>
@@ -88,6 +102,7 @@ export function AdminTopBar({
 }
 
 interface AdminSidebarProps {
+  lang: AdminLang;
   activeModule: AdminModuleId;
   onSelectModule: (mod: AdminModuleId) => void;
   totalLeads: number;
@@ -99,6 +114,7 @@ interface AdminSidebarProps {
 }
 
 export default function AdminSidebar({
+  lang,
   activeModule,
   onSelectModule,
   totalLeads,
@@ -108,6 +124,8 @@ export default function AdminSidebar({
   mobileOpen,
   setMobileOpen,
 }: AdminSidebarProps) {
+  const es = lang === "es";
+
   const navItems: {
     id: AdminModuleId;
     title: string;
@@ -118,45 +136,45 @@ export default function AdminSidebar({
     {
       id: "dashboard",
       title: "Dashboard",
-      subtitle: "KPIs, embudo y resumen",
+      subtitle: es ? "Resumen general" : "Overview & metrics",
       icon: LayoutGrid,
     },
     {
       id: "calendar",
-      title: "Calendario",
-      subtitle: "Agenda y visitas por hora",
+      title: es ? "Calendario" : "Calendar",
+      subtitle: es ? "Visitas y agenda" : "Visits & schedule",
       icon: Calendar,
       badge: upcomingVisitsCount,
     },
     {
       id: "prospects",
-      title: "Prospectos",
-      subtitle: "Directorio, leads y contacto",
+      title: es ? "Prospectos" : "Prospects",
+      subtitle: es ? "Directorio de leads" : "Leads directory",
       icon: Users,
       badge: totalLeads,
     },
     {
       id: "landing_builder",
       title: "Landing Page",
-      subtitle: "Constructor visual por módulos",
+      subtitle: es ? "Editor por secciones" : "Section editor",
       icon: Layers,
     },
     {
       id: "email_funnel",
-      title: "Embudo de Correos",
-      subtitle: "Plantillas Hot, Warm y Cold",
+      title: es ? "Embudo de Correos" : "Email Funnel",
+      subtitle: es ? "Plantillas y envíos" : "Templates & delivery",
       icon: Mail,
     },
     {
       id: "whatsapp_cloud",
       title: "Meta WhatsApp Cloud",
-      subtitle: "Graph API, plantillas y pruebas",
+      subtitle: es ? "Notificaciones API" : "API notifications",
       icon: MessageCircle,
     },
     {
       id: "resources",
-      title: "Recursos",
-      subtitle: "Imágenes y PDFs de la landing",
+      title: es ? "Recursos" : "Resources",
+      subtitle: es ? "Imágenes y PDFs" : "Images & PDFs",
       icon: FolderOpen,
       badge: resourcesCount,
     },
@@ -170,8 +188,8 @@ export default function AdminSidebar({
   const sidebarContent = (
     <div className="flex flex-col justify-between h-full py-5 px-3.5 bg-white border-r border-[#EAE4DC]">
       <div>
-        <div className="px-2.5 mb-3 flex items-center space-x-1.5 text-[10px] font-bold uppercase tracking-wider text-[#8C7B70]">
-          <span>MÓDULOS DEL CRM</span>
+        <div className="px-2.5 mb-3 text-[10px] font-bold uppercase tracking-wider text-[#8C7B70]">
+          {es ? "MENÚ" : "MENU"}
         </div>
 
         <nav className="space-y-1.5">
@@ -185,7 +203,7 @@ export default function AdminSidebar({
                 onClick={() => handlePick(item.id)}
                 className={`w-full text-left flex items-center justify-between px-3 py-2.5 rounded-xl transition-all border ${
                   isActive
-                    ? "bg-[#F6ECE6] border-[#DFC7B9] shadow-xs"
+                    ? "bg-[#F6ECE6] border-[#DFC7B9]"
                     : "bg-transparent border-transparent hover:bg-[#FAF7F2]"
                 }`}
               >
@@ -193,7 +211,7 @@ export default function AdminSidebar({
                   <div
                     className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                       isActive
-                        ? "bg-[#7D4028] text-white shadow-xs"
+                        ? "bg-[#7D4028] text-white"
                         : "bg-[#F4F0EA] text-[#6B5D54]"
                     }`}
                   >
@@ -235,28 +253,19 @@ export default function AdminSidebar({
 
       {/* Bottom Summary Card */}
       <div className="mt-6 bg-[#FAF7F2] rounded-xl p-4 border border-[#EAE4DC]">
-        <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[11px] font-medium text-[#6B5D54]">Leads Calientes</span>
-          {hotPendingCount > 0 ? (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEF3C7] text-[#B45309] border border-[#FDE68A]">
-              <AlertTriangle className="w-3 h-3 mr-1" /> {hotPendingCount} alerta{hotPendingCount > 1 ? "s" : ""}
-            </span>
-          ) : (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#ECFDF5] text-[#047857]">
-              Al día
-            </span>
-          )}
-        </div>
-        <p className="text-2xl font-serif font-bold text-[#2B1B12]">{hotPendingCount}</p>
-        <p className="text-[11px] text-[#8C7B70] mt-1 leading-snug">
-          Compradores pre-aprobados o de contado esperando seguimiento.
+        <span className="text-[11px] font-semibold text-[#6B5D54]">
+          {es ? "Leads Calientes" : "Hot Leads"}
+        </span>
+        <p className="text-2xl font-serif font-bold text-[#2B1B12] mt-1">{hotPendingCount}</p>
+        <p className="text-[11px] text-[#8C7B70] mt-0.5">
+          {es ? "Pendientes de contacto" : "Pending follow-up"}
         </p>
         <button
           type="button"
           onClick={() => handlePick("prospects")}
           className="mt-2.5 text-[11px] font-semibold text-[#7D4028] hover:underline"
         >
-          Revisar prospectos &rarr;
+          {es ? "Ver prospectos" : "View prospects"} &rarr;
         </button>
       </div>
     </div>
@@ -264,18 +273,16 @@ export default function AdminSidebar({
 
   return (
     <>
-      {/* Mobile Drawer Sidebar */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
           <div className="w-72 h-full shadow-2xl">{sidebarContent}</div>
           <div
-            className="flex-1 bg-black/30 backdrop-blur-xs"
+            className="flex-1 bg-black/30"
             onClick={() => setMobileOpen(false)}
           />
         </div>
       )}
 
-      {/* Desktop Fixed Sidebar Column */}
       <aside className="hidden lg:block w-72 shrink-0">
         <div className="sticky top-[61px] h-[calc(100vh-61px)] overflow-y-auto">
           {sidebarContent}

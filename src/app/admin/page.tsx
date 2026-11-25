@@ -12,6 +12,7 @@ import {
   WhatsAppCloudModule,
 } from "@/components/admin/SettingsModules";
 import {
+  AdminLang,
   AdminModuleId,
   AdminSettings,
   Lead,
@@ -19,6 +20,7 @@ import {
 } from "@/components/admin/adminTypes";
 
 export default function AdminDashboard() {
+  const [lang, setLang] = useState<AdminLang>("es");
   const [activeModule, setActiveModule] = useState<AdminModuleId>("dashboard");
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -26,12 +28,28 @@ export default function AdminDashboard() {
   const [settings, setSettings] = useState<AdminSettings | null>(null);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
 
-  const [loading, setLoading] = useState(true);
   const [savingSettings, setSavingSettings] = useState(false);
   const [saveFeedback, setSaveFeedback] = useState("");
 
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("admin_lang");
+      if (saved === "en" || saved === "es") setLang(saved);
+    } catch {
+      // ignore storage unavailability
+    }
+  }, []);
+
+  const handleSetLang = (next: AdminLang) => {
+    setLang(next);
+    try {
+      window.localStorage.setItem("admin_lang", next);
+    } catch {
+      // ignore
+    }
+  };
+
   const fetchAll = useCallback(async () => {
-    setLoading(true);
     try {
       const [leadsRes, settingsRes, mediaRes] = await Promise.all([
         fetch("/api/lead"),
@@ -47,8 +65,6 @@ export default function AdminDashboard() {
       if (mediaData.assets) setAssets(mediaData.assets);
     } catch (err) {
       console.error("Failed to fetch admin data", err);
-    } finally {
-      setLoading(false);
     }
   }, []);
 
@@ -78,11 +94,17 @@ export default function AdminDashboard() {
         body: JSON.stringify(settings),
       });
       if (res.ok) {
-        setSaveFeedback("¡Configuración guardada correctamente!");
+        setSaveFeedback(
+          lang === "es"
+            ? "Configuración guardada correctamente."
+            : "Settings saved successfully."
+        );
         setTimeout(() => setSaveFeedback(""), 4000);
       }
     } catch {
-      setSaveFeedback("Error al guardar configuración.");
+      setSaveFeedback(
+        lang === "es" ? "Error al guardar configuración." : "Failed to save settings."
+      );
     } finally {
       setSavingSettings(false);
     }
@@ -98,14 +120,15 @@ export default function AdminDashboard() {
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#2B1B12]">
       <AdminTopBar
-        loading={loading}
-        onRefresh={fetchAll}
+        lang={lang}
+        setLang={handleSetLang}
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
       />
 
       <div className="flex-1 flex min-w-0">
         <AdminSidebar
+          lang={lang}
           activeModule={activeModule}
           onSelectModule={setActiveModule}
           totalLeads={leads.length}
@@ -125,6 +148,7 @@ export default function AdminDashboard() {
         >
           {activeModule === "dashboard" && (
             <DashboardModule
+              lang={lang}
               leads={leads}
               onNavigate={setActiveModule}
               whatsappEnabled={Boolean(settings?.whatsapp?.enabled)}
@@ -133,6 +157,7 @@ export default function AdminDashboard() {
 
           {activeModule === "calendar" && (
             <CalendarModule
+              lang={lang}
               leads={leads}
               onRefresh={fetchAll}
               onNavigate={setActiveModule}
@@ -142,6 +167,7 @@ export default function AdminDashboard() {
 
           {activeModule === "prospects" && (
             <ProspectsModule
+              lang={lang}
               leads={leads}
               onRefresh={fetchAll}
               whatsappTargetPhone={settings?.whatsapp?.recipientPhone || ""}
@@ -150,6 +176,7 @@ export default function AdminDashboard() {
 
           {activeModule === "landing_builder" && (
             <LandingBuilderModule
+              lang={lang}
               assets={assets}
               onRefreshAssets={refreshMedia}
             />
@@ -157,6 +184,7 @@ export default function AdminDashboard() {
 
           {activeModule === "email_funnel" && settings && (
             <EmailFunnelModule
+              lang={lang}
               settings={settings}
               setSettings={setSettings}
               onSave={handleSaveSettings}
@@ -168,6 +196,7 @@ export default function AdminDashboard() {
 
           {activeModule === "whatsapp_cloud" && settings && (
             <WhatsAppCloudModule
+              lang={lang}
               settings={settings}
               setSettings={setSettings}
               onSave={handleSaveSettings}
@@ -177,13 +206,17 @@ export default function AdminDashboard() {
           )}
 
           {activeModule === "resources" && (
-            <ResourcesModule assets={assets} onRefreshAssets={refreshMedia} />
+            <ResourcesModule
+              lang={lang}
+              assets={assets}
+              onRefreshAssets={refreshMedia}
+            />
           )}
 
           {(activeModule === "email_funnel" || activeModule === "whatsapp_cloud") &&
             !settings && (
               <div className="bg-white rounded-2xl border border-[#EAE4DC] p-10 text-center text-sm text-[#8C7B70]">
-                Cargando configuración...
+                {lang === "es" ? "Cargando configuración..." : "Loading settings..."}
               </div>
             )}
         </main>

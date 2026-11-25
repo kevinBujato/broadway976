@@ -12,9 +12,8 @@ import {
   Copy,
   Trash2,
   Plus,
-  RotateCcw,
   Save,
-  ExternalLink,
+  Check,
   MousePointerClick,
   Palette,
   Layers,
@@ -28,7 +27,7 @@ import {
   SECTION_CATALOG,
   getDefaultSectionSettings,
 } from "@/lib/landingConfig";
-import { MediaAsset } from "./adminTypes";
+import { AdminLang, MediaAsset } from "./adminTypes";
 import MediaPickerModal from "./MediaPickerModal";
 import {
   BilingualInput,
@@ -38,20 +37,22 @@ import {
 } from "./BuilderInspectorControls";
 
 interface LandingBuilderModuleProps {
+  lang: AdminLang;
   assets: MediaAsset[];
   onRefreshAssets: () => void;
 }
 
 export default function LandingBuilderModule({
+  lang,
   assets,
   onRefreshAssets,
 }: LandingBuilderModuleProps) {
+  const es = lang === "es";
   const [config, setConfig] = useState<LandingConfig | null>(null);
   const [selectedId, setSelectedId] = useState<string>("hero_main");
   const [leftTab, setLeftTab] = useState<"sections" | "theme">("sections");
   const [inspectorTab, setInspectorTab] = useState<"content" | "style">("content");
   const [viewport, setViewport] = useState<"desktop" | "tablet" | "mobile">("desktop");
-  const [previewLang, setPreviewLang] = useState<"en" | "es">("en");
   const [inspectorActive, setInspectorActive] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saveToast, setSaveToast] = useState("");
@@ -111,8 +112,8 @@ export default function LandingBuilderModule({
   }, [inspectorActive, postToPreview]);
 
   useEffect(() => {
-    postToPreview({ type: "SET_LANG", lang: previewLang });
-  }, [previewLang, postToPreview]);
+    postToPreview({ type: "SET_LANG", lang });
+  }, [lang, postToPreview]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {
@@ -121,7 +122,7 @@ export default function LandingBuilderModule({
       if (msg.type === "PREVIEW_READY" && config) {
         postToPreview({ type: "LANDING_CONFIG_UPDATE", config });
         postToPreview({ type: "SET_INSPECTOR_ACTIVE", active: inspectorActive });
-        postToPreview({ type: "SET_LANG", lang: previewLang });
+        postToPreview({ type: "SET_LANG", lang });
       } else if (msg.type === "SECTION_SELECTED" && msg.sectionId) {
         setSelectedId(msg.sectionId);
         setLeftTab("sections");
@@ -129,7 +130,7 @@ export default function LandingBuilderModule({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [config, inspectorActive, previewLang, postToPreview]);
+  }, [config, inspectorActive, lang, postToPreview]);
 
   const handleSavePublish = async () => {
     if (!config) return;
@@ -144,23 +145,11 @@ export default function LandingBuilderModule({
       const data = await res.json();
       if (data.success) {
         setConfig(data.config);
-        setSaveToast("Cambios guardados y publicados en la Landing Page");
-        setTimeout(() => setSaveToast(""), 3500);
-      }
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const handleResetDefault = async () => {
-    setSaving(true);
-    try {
-      const res = await fetch("/api/landing-config", { method: "POST" });
-      const data = await res.json();
-      if (data.success && data.config) {
-        setConfig(data.config);
-        setSelectedId(data.config.sections?.[0]?.id || "hero_main");
-        setSaveToast("Diseño restaurado a la versión original");
+        setSaveToast(
+          es
+            ? "Cambios guardados y publicados en la Landing Page"
+            : "Changes saved and published to the Landing Page"
+        );
         setTimeout(() => setSaveToast(""), 3500);
       }
     } finally {
@@ -171,7 +160,7 @@ export default function LandingBuilderModule({
   if (!config) {
     return (
       <div className="bg-white rounded-2xl border border-[#EAE4DC] p-12 text-center text-sm text-[#8C7B70]">
-        Cargando Constructor de Landing Page...
+        {es ? "Cargando editor de Landing Page..." : "Loading Landing Page Editor..."}
       </div>
     );
   }
@@ -267,10 +256,10 @@ export default function LandingBuilderModule({
   return (
     <div className="space-y-4">
       {/* Builder Top Toolbar */}
-      <div className="bg-white rounded-2xl px-4 py-3 border border-[#EAE4DC] shadow-2xs flex flex-wrap items-center justify-between gap-3">
+      <div className="bg-white rounded-2xl px-4 py-3 border border-[#EAE4DC] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="font-serif font-bold text-lg text-[#2B1B12] mr-2">
-            Constructor Landing Page
+            {es ? "Editor Landing Page" : "Landing Page Editor"}
           </h1>
 
           {/* Mode Switch */}
@@ -284,7 +273,7 @@ export default function LandingBuilderModule({
                   : "text-[#6B5D54]"
               }`}
             >
-              <Layers className="w-3.5 h-3.5 mr-1" /> Secciones
+              <Layers className="w-3.5 h-3.5 mr-1" /> {es ? "Secciones" : "Sections"}
             </button>
             <button
               type="button"
@@ -295,18 +284,18 @@ export default function LandingBuilderModule({
                   : "text-[#6B5D54]"
               }`}
             >
-              <Palette className="w-3.5 h-3.5 mr-1" /> Estilos Globales
+              <Palette className="w-3.5 h-3.5 mr-1" /> {es ? "Estilos Globales" : "Global Styles"}
             </button>
           </div>
         </div>
 
-        {/* Center: Viewport & Language */}
+        {/* Center: Viewport & Click-to-Select */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="inline-flex p-0.5 rounded-lg bg-[#FAF7F2] border border-[#EAE4DC]">
             <button
               type="button"
               onClick={() => setViewport("desktop")}
-              title="Escritorio"
+              title={es ? "Escritorio" : "Desktop"}
               className={`p-1.5 rounded-md transition ${
                 viewport === "desktop" ? "bg-white text-[#7D4028] shadow-2xs" : "text-[#8C7B70]"
               }`}
@@ -326,7 +315,7 @@ export default function LandingBuilderModule({
             <button
               type="button"
               onClick={() => setViewport("mobile")}
-              title="Móvil 390px"
+              title={es ? "Móvil 390px" : "Mobile 390px"}
               className={`p-1.5 rounded-md transition ${
                 viewport === "mobile" ? "bg-white text-[#7D4028] shadow-2xs" : "text-[#8C7B70]"
               }`}
@@ -335,74 +324,44 @@ export default function LandingBuilderModule({
             </button>
           </div>
 
-          <div className="inline-flex p-0.5 rounded-lg bg-[#FAF7F2] border border-[#EAE4DC] text-[11px] font-bold">
-            <button
-              type="button"
-              onClick={() => setPreviewLang("en")}
-              className={`px-2 py-1 rounded-md ${
-                previewLang === "en" ? "bg-white text-[#2B1B12] shadow-2xs" : "text-[#8C7B70]"
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              onClick={() => setPreviewLang("es")}
-              className={`px-2 py-1 rounded-md ${
-                previewLang === "es" ? "bg-white text-[#2B1B12] shadow-2xs" : "text-[#8C7B70]"
-              }`}
-            >
-              ES
-            </button>
-          </div>
-
           <button
             type="button"
             onClick={() => setInspectorActive(!inspectorActive)}
             className={`inline-flex items-center px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${
               inspectorActive
-                ? "bg-[#EFF6FF] text-[#1D4ED8] border-[#BFDBFE]"
-                : "bg-[#FAF7F2] text-[#6B5D54] border-[#EAE4DC]"
+                ? "bg-[#FAF7F2] text-[#7D4028] border-[#DFC7B9]"
+                : "bg-white text-[#6B5D54] border-[#EAE4DC]"
             }`}
           >
-            <MousePointerClick className="w-3.5 h-3.5 mr-1" />
-            Inspector
+            <MousePointerClick className="w-3.5 h-3.5 mr-1.5" />
+            {es ? "Selección directa" : "Click to select"}
           </button>
         </div>
 
-        {/* Right: Actions */}
+        {/* Right: Save Action */}
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleResetDefault}
-            disabled={saving}
-            className="inline-flex items-center px-3 py-1.5 rounded-lg bg-[#FAF7F2] hover:bg-[#F1EAE0] border border-[#EAE4DC] text-xs font-semibold text-[#5C4E45]"
-          >
-            <RotateCcw className="w-3.5 h-3.5 mr-1" /> Restaurar
-          </button>
-          <a
-            href="/"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center px-3 py-1.5 rounded-lg bg-white hover:bg-[#FAF7F2] border border-[#EAE4DC] text-xs font-semibold text-[#3D312A]"
-          >
-            <ExternalLink className="w-3.5 h-3.5 mr-1" /> Ver
-          </a>
           <button
             type="button"
             onClick={handleSavePublish}
             disabled={saving}
-            className="inline-flex items-center px-4 py-1.5 rounded-lg bg-[#7D4028] hover:bg-[#66331F] text-white text-xs font-bold shadow-xs disabled:opacity-60"
+            className="inline-flex items-center px-4 py-1.5 rounded-lg bg-[#7D4028] hover:bg-[#66331F] text-white text-xs font-bold disabled:opacity-60"
           >
             <Save className="w-3.5 h-3.5 mr-1.5" />
-            {saving ? "Guardando..." : "Guardar y Publicar"}
+            {saving
+              ? es
+                ? "Guardando..."
+                : "Saving..."
+              : es
+              ? "Guardar y Publicar"
+              : "Save & Publish"}
           </button>
         </div>
       </div>
 
       {saveToast && (
-        <div className="p-3 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-bold text-[#047857]">
-          ✓ {saveToast}
+        <div className="p-3 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-xs font-bold text-[#047857] flex items-center">
+          <Check className="w-4 h-4 mr-1.5 shrink-0" />
+          <span>{saveToast}</span>
         </div>
       )}
 
@@ -465,7 +424,7 @@ export default function LandingBuilderModule({
           ) : (
             <>
               <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C7B70] px-1">
-                Estructura de Página
+                {es ? "Estructura de Página" : "Page Structure"}
               </span>
 
               {/* Fixed Header Row */}
@@ -481,13 +440,13 @@ export default function LandingBuilderModule({
                     : "bg-[#FAF7F2] border-[#EAE4DC] text-[#5C4E45] hover:bg-[#F1EAE0]"
                 }`}
               >
-                <span>Encabezado (Header)</span>
-                <span className="text-[10px] text-[#8C7B70]">Fijo</span>
+                <span>{es ? "Encabezado (Header)" : "Header"}</span>
+                <span className="text-[10px] text-[#8C7B70]">{es ? "Fijo" : "Fixed"}</span>
               </button>
 
               <div className="pt-1 border-t border-[#F2EDE6]">
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C7B70] px-1 mb-2">
-                  Secciones ({config.sections.length})
+                  {es ? "Secciones" : "Sections"} ({config.sections.length})
                 </span>
 
                 <div className="space-y-1">
@@ -573,7 +532,7 @@ export default function LandingBuilderModule({
                           </div>
                         </div>
 
-                        {/* Interactive hover divider "+" like Mobifyx */}
+                        {/* Interactive hover divider "+" */}
                         <div className="h-2.5 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
                           <button
                             type="button"
@@ -581,10 +540,10 @@ export default function LandingBuilderModule({
                               setInsertAtIndex(idx + 1);
                               setAddModalOpen(true);
                             }}
-                            title="Insertar módulo aquí"
-                            className="w-full h-0.5 bg-[#2563EB] relative flex items-center justify-center"
+                            title={es ? "Insertar módulo aquí" : "Insert module here"}
+                            className="w-full h-0.5 bg-[#7D4028] relative flex items-center justify-center"
                           >
-                            <span className="w-4 h-4 rounded-full bg-[#2563EB] text-white text-[10px] font-bold flex items-center justify-center shadow">
+                            <span className="w-4 h-4 rounded-full bg-[#7D4028] text-white text-[10px] font-bold flex items-center justify-center shadow">
                               +
                             </span>
                           </button>
@@ -824,14 +783,14 @@ export default function LandingBuilderModule({
               <div className="border-b border-[#F2EDE6] pb-3 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#8C7B70]">
-                    Módulo: {selectedSection.type}
+                    {es ? "Módulo" : "Section"}: {selectedSection.type}
                   </span>
                   <button
                     type="button"
                     onClick={() => duplicateSection(selectedSection)}
                     className="text-[11px] font-semibold text-[#7D4028] hover:underline"
                   >
-                    Duplicar
+                    {es ? "Duplicar" : "Duplicate"}
                   </button>
                 </div>
                 <input
@@ -852,7 +811,7 @@ export default function LandingBuilderModule({
                         : "text-[#6B5D54]"
                     }`}
                   >
-                    Contenido e Imágenes
+                    {es ? "Contenido e Imágenes" : "Content & Media"}
                   </button>
                   <button
                     type="button"
@@ -863,7 +822,7 @@ export default function LandingBuilderModule({
                         : "text-[#6B5D54]"
                     }`}
                   >
-                    Colores y Letras
+                    {es ? "Colores y Letras" : "Colors & Fonts"}
                   </button>
                 </div>
               </div>

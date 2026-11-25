@@ -1,3 +1,5 @@
+export type AdminLang = "en" | "es";
+
 export type AdminModuleId =
   | "dashboard"
   | "calendar"
