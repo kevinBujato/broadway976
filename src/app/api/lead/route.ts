@@ -90,14 +90,8 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      message: "Showing scheduled successfully! Our Boston property specialist will contact you shortly.",
+      message: "Showing scheduled successfully! Our property specialist will contact you shortly.",
       leadId: savedLead.id,
-      temperature,
-      emailSent: emailResult.success,
-      emailPreviewUrl: emailResult.previewUrl,
-      buyerEmailPreviewUrl: emailResult.buyerPreviewUrl,
-      whatsappStatus: whatsappResult.status,
-      whatsappDetail: whatsappResult.detail,
     });
   } catch (error: unknown) {
     console.error("Error processing lead:", error);

@@ -1,8 +1,20 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { CheckCircle2, AlertCircle, Loader2, ExternalLink, Phone, ArrowLeft } from "lucide-react";
+import { CheckCircle2, AlertCircle, Loader2, Calendar, Clock, Phone, ArrowLeft } from "lucide-react";
 import { useLanguage, COPY } from "@/lib/i18n";
+
+function formatIsoDateLabel(iso: string, lang: "en" | "es"): string {
+  const parts = iso.split("-").map(Number);
+  if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return iso;
+  const [year, month, day] = parts;
+  const date = new Date(year, month - 1, day);
+  return new Intl.DateTimeFormat(lang === "es" ? "es-ES" : "en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+  }).format(date);
+}
 
 interface HeroLeadFormProps {
   initialDate?: string;
@@ -38,10 +50,19 @@ export default function HeroLeadForm({
     email: "",
     mortgagePreApproval: "Yes - Pre-Approved",
     preferredDate: initialDate,
-    preferredTime: initialTime,
+    preferredTime: initialTime || "Morning (9:00 AM - 12:00 PM)",
     scheduledDateIso,
     honeypot: "",
   });
+  const [todayIso, setTodayIso] = useState("");
+
+  useEffect(() => {
+    const now = new Date();
+    const yyyy = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, "0");
+    const dd = String(now.getDate()).padStart(2, "0");
+    setTodayIso(`${yyyy}-${mm}-${dd}`);
+  }, []);
 
   useEffect(() => {
     setFormData((prev) => ({
@@ -55,7 +76,6 @@ export default function HeroLeadForm({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle");
-  const [submittedData, setSubmittedData] = useState<{ leadId?: string; emailPreviewUrl?: string } | null>(null);
   const [serverErrorMessage, setServerErrorMessage] = useState("");
 
   const isLight = variant === "light";
@@ -73,6 +93,8 @@ export default function HeroLeadForm({
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!value.trim()) err = t.errors.emailRequired;
       else if (!emailRegex.test(value)) err = t.errors.emailInvalid;
+    } else if (name === "scheduledDateIso" && !onBack) {
+      if (!value.trim()) err = t.errors.dateRequired;
     }
     setErrors((prev) => ({ ...prev, [name]: err }));
     return err === "";
@@ -84,19 +106,34 @@ export default function HeroLeadForm({
     validateField(name, value);
   };
 
+  const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value;
+    setFormData((prev) => ({
+      ...prev,
+      scheduledDateIso: val,
+      preferredDate: val ? formatIsoDateLabel(val, lang) : "",
+    }));
+    validateField("scheduledDateIso", val);
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     const isNameValid = validateField("fullName", formData.fullName);
     const isPhoneValid = validateField("phone", formData.phone);
     const isEmailValid = validateField("email", formData.email);
+    const isDateValid = onBack ? true : validateField("scheduledDateIso", formData.scheduledDateIso);
 
-    if (!isNameValid || !isPhoneValid || !isEmailValid) {
+    if (!isNameValid || !isPhoneValid || !isEmailValid || !isDateValid) {
       return;
     }
 
     setIsSubmitting(true);
     setServerErrorMessage("");
+
+    const resolvedPreferredDate =
+      formData.preferredDate ||
+      (formData.scheduledDateIso ? formatIsoDateLabel(formData.scheduledDateIso, lang) : "");
 
     try {
       const response = await fetch("/api/lead", {
@@ -104,6 +141,7 @@ export default function HeroLeadForm({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
+          preferredDate: resolvedPreferredDate,
           source,
         }),
       });
@@ -111,11 +149,8 @@ export default function HeroLeadForm({
       const result = await response.json();
 
       if (response.ok && result.success) {
+        setFormData((prev) => ({ ...prev, preferredDate: resolvedPreferredDate }));
         setSubmitStatus("success");
-        setSubmittedData({
-          leadId: result.leadId,
-          emailPreviewUrl: result.emailPreviewUrl,
-        });
       } else {
         setSubmitStatus("error");
         setServerErrorMessage(result.message || t.errors.serverGeneric);
@@ -147,7 +182,7 @@ export default function HeroLeadForm({
           <h3 className={`text-xl font-serif font-bold mb-1 ${isLight ? "text-navy-900" : "text-white"}`}>
             {t.success.title}
           </h3>
-          <p className={`text-xs mb-3 ${isLight ? "text-slate-600" : "text-slate-300"}`}>
+          <p className={`text-xs mb-5 leading-relaxed ${isLight ? "text-slate-600" : "text-slate-300"}`}>
             {t.success.thankYou}{" "}
             <strong className={isLight ? "text-navy-900" : "text-white"}>{formData.fullName}</strong>.{" "}
             {t.success.received}{" "}
@@ -155,8 +190,10 @@ export default function HeroLeadForm({
               <>
                 {t.success.forDate}{" "}
                 <strong className={isLight ? "text-navy-900" : "text-amber-300"}>
-                  {formData.preferredDate} ({formData.preferredTime})
+                  {formData.preferredDate}
+                  {formData.preferredTime ? ` (${formData.preferredTime})` : ""}
                 </strong>
+                {" — 976 Broadway, Haverhill, MA"}
               </>
             ) : (
               <strong className={isLight ? "text-navy-900" : "text-white"}>{t.success.forProperty}</strong>
@@ -164,67 +201,14 @@ export default function HeroLeadForm({
             .
           </p>
 
-          {submittedData?.emailPreviewUrl && (
-            <div
-              className={`mb-4 p-3 rounded-lg border text-left ${
-                isLight ? "bg-cyan-50 border-cyan-200" : "bg-cyan-950/60 border-cyan-500/40"
-              }`}
-            >
-              <span
-                className={`block text-[10px] uppercase tracking-wider font-bold mb-1 ${
-                  isLight ? "text-cyan-700" : "text-cyan-300"
-                }`}
-              >
-                🧪 {t.success.emailVerifyTitle}
-              </span>
-              <p className={`text-xs mb-2 ${isLight ? "text-cyan-900" : "text-cyan-100"}`}>
-                {t.success.emailDispatched}
-              </p>
-              <a
-                href={submittedData.emailPreviewUrl}
-                target="_blank"
-                rel="noreferrer"
-                className={`inline-flex items-center text-xs font-semibold px-2.5 py-1 rounded transition ${
-                  isLight
-                    ? "bg-cyan-600 hover:bg-cyan-700 text-white"
-                    : "text-cyan-300 hover:text-white bg-cyan-800/60 hover:bg-cyan-700/80"
-                }`}
-              >
-                {t.success.inspectEmail} <ExternalLink className="w-3 h-3 ml-1" />
-              </a>
-            </div>
-          )}
-
-          <div className="flex gap-2 justify-center flex-wrap">
+          <div className="flex justify-center">
             <a
               href="tel:6173889697"
-              className="inline-flex items-center justify-center px-4 py-2 rounded-lg text-white font-semibold text-xs transition hover:opacity-90"
+              className="inline-flex items-center justify-center px-5 py-2.5 rounded-lg text-white font-semibold text-xs transition hover:opacity-90 shadow-sm"
               style={{ backgroundColor: accentColor }}
             >
-              <Phone className="w-3.5 h-3.5 mr-1" /> {t.success.callNow}
+              <Phone className="w-3.5 h-3.5 mr-1.5" /> {t.success.callNow}
             </a>
-            <button
-              type="button"
-              onClick={() => {
-                setSubmitStatus("idle");
-                setFormData({
-                  fullName: "",
-                  phone: "",
-                  email: "",
-                  mortgagePreApproval: "Yes - Pre-Approved",
-                  preferredDate: initialDate,
-                  preferredTime: initialTime,
-                  scheduledDateIso,
-                  honeypot: "",
-                });
-                if (onBack) onBack();
-              }}
-              className={`px-3 py-2 rounded-lg text-xs ${
-                isLight ? "bg-slate-100 text-slate-700 hover:bg-slate-200" : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-              }`}
-            >
-              {onBack ? t.success.changeReset : t.success.reset}
-            </button>
           </div>
         </div>
       ) : (
@@ -314,6 +298,65 @@ export default function HeroLeadForm({
               </p>
             )}
           </div>
+
+          {/* Visit Date & Preferred Time (shown on Hero form; inline calendar picks slot beforehand) */}
+          {!onBack && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label
+                  htmlFor="hero-visit-date"
+                  className={`flex items-center text-[11px] mb-1 ${
+                    isLight ? "text-slate-600 font-medium" : "text-slate-300"
+                  }`}
+                >
+                  <Calendar className="w-3 h-3 mr-1 opacity-80" />
+                  {t.visitDateLabel}
+                </label>
+                <input
+                  id="hero-visit-date"
+                  type="date"
+                  name="scheduledDateIso"
+                  min={todayIso}
+                  value={formData.scheduledDateIso}
+                  onChange={handleDateChange}
+                  required
+                  aria-label={t.visitDateLabel}
+                  className="w-full px-3 py-2 rounded bg-white text-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-terracotta-500 border border-slate-300"
+                />
+                {errors.scheduledDateIso && (
+                  <p className={`text-[11px] mt-0.5 flex items-center ${isLight ? "text-red-600" : "text-red-400"}`}>
+                    <AlertCircle className="w-3 h-3 mr-1 shrink-0" /> {errors.scheduledDateIso}
+                  </p>
+                )}
+              </div>
+
+              <div>
+                <label
+                  htmlFor="hero-visit-time"
+                  className={`flex items-center text-[11px] mb-1 ${
+                    isLight ? "text-slate-600 font-medium" : "text-slate-300"
+                  }`}
+                >
+                  <Clock className="w-3 h-3 mr-1 opacity-80" />
+                  {t.visitTimeLabel}
+                </label>
+                <select
+                  id="hero-visit-time"
+                  name="preferredTime"
+                  value={formData.preferredTime}
+                  onChange={handleChange}
+                  aria-label={t.visitTimeLabel}
+                  className="w-full px-3 py-2 rounded bg-white text-slate-800 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-terracotta-500 border border-slate-300 cursor-pointer"
+                >
+                  {t.visitTimeOptions.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
 
           {/* Pre-Approval Dropdown */}
           <div>
