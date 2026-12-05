@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { DEFAULT_FUNNEL_TEMPLATES, FunnelTemplates } from "./leadFunnel";
+import { getSupabaseAdmin } from "./supabaseServer";
 
 export type WhatsAppProvider = "meta_cloud" | "callmebot" | "twilio" | "webhook";
 export type MetaMessageType = "template" | "text";
@@ -75,44 +76,80 @@ function ensureSettingsFile() {
   }
 }
 
-export function getAdminSettings(): AdminSettings {
-  ensureSettingsFile();
+function mergeAdminSettings(parsed: Partial<AdminSettings> | null | undefined): AdminSettings {
+  return {
+    ...DEFAULT_ADMIN_SETTINGS,
+    ...(parsed || {}),
+    funnelTemplates: {
+      hot: { ...DEFAULT_FUNNEL_TEMPLATES.hot, ...(parsed?.funnelTemplates?.hot || {}) },
+      warm: { ...DEFAULT_FUNNEL_TEMPLATES.warm, ...(parsed?.funnelTemplates?.warm || {}) },
+      cold: { ...DEFAULT_FUNNEL_TEMPLATES.cold, ...(parsed?.funnelTemplates?.cold || {}) },
+    },
+    whatsapp: {
+      ...DEFAULT_ADMIN_SETTINGS.whatsapp,
+      ...(parsed?.whatsapp || {}),
+    },
+  };
+}
+
+function readLocalSettings(): AdminSettings {
   try {
+    if (!fs.existsSync(SETTINGS_FILE)) return DEFAULT_ADMIN_SETTINGS;
     const raw = fs.readFileSync(SETTINGS_FILE, "utf-8");
-    const parsed = JSON.parse(raw);
-    return {
-      ...DEFAULT_ADMIN_SETTINGS,
-      ...parsed,
-      funnelTemplates: {
-        hot: { ...DEFAULT_FUNNEL_TEMPLATES.hot, ...(parsed?.funnelTemplates?.hot || {}) },
-        warm: { ...DEFAULT_FUNNEL_TEMPLATES.warm, ...(parsed?.funnelTemplates?.warm || {}) },
-        cold: { ...DEFAULT_FUNNEL_TEMPLATES.cold, ...(parsed?.funnelTemplates?.cold || {}) },
-      },
-      whatsapp: {
-        ...DEFAULT_ADMIN_SETTINGS.whatsapp,
-        ...(parsed?.whatsapp || {}),
-      },
-    };
+    const parsed = JSON.parse(raw) as Partial<AdminSettings>;
+    return mergeAdminSettings(parsed);
   } catch {
     return DEFAULT_ADMIN_SETTINGS;
   }
 }
 
-export function saveAdminSettings(nextSettings: AdminSettings): AdminSettings {
+export async function getAdminSettings(): Promise<AdminSettings> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("app_settings")
+      .select("settings")
+      .eq("id", "default")
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Supabase getAdminSettings failed: ${error.message}`);
+    }
+    if (data?.settings) {
+      return mergeAdminSettings(data.settings as Partial<AdminSettings>);
+    }
+    return readLocalSettings();
+  }
+
   ensureSettingsFile();
-  const merged: AdminSettings = {
-    ...DEFAULT_ADMIN_SETTINGS,
-    ...nextSettings,
-    funnelTemplates: {
-      hot: { ...DEFAULT_FUNNEL_TEMPLATES.hot, ...(nextSettings.funnelTemplates?.hot || {}) },
-      warm: { ...DEFAULT_FUNNEL_TEMPLATES.warm, ...(nextSettings.funnelTemplates?.warm || {}) },
-      cold: { ...DEFAULT_FUNNEL_TEMPLATES.cold, ...(nextSettings.funnelTemplates?.cold || {}) },
-    },
-    whatsapp: {
-      ...DEFAULT_ADMIN_SETTINGS.whatsapp,
-      ...(nextSettings.whatsapp || {}),
-    },
-  };
+  return readLocalSettings();
+}
+
+export async function saveAdminSettings(nextSettings: AdminSettings): Promise<AdminSettings> {
+  const merged = mergeAdminSettings(nextSettings);
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("app_settings")
+      .upsert(
+        {
+          id: "default",
+          settings: merged,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "id" }
+      )
+      .select("settings")
+      .single();
+
+    if (error) {
+      throw new Error(`Supabase saveAdminSettings failed: ${error.message}`);
+    }
+    return mergeAdminSettings(data?.settings as Partial<AdminSettings>);
+  }
+
+  ensureSettingsFile();
   fs.writeFileSync(SETTINGS_FILE, JSON.stringify(merged, null, 2), "utf-8");
   return merged;
 }

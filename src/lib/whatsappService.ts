@@ -242,6 +242,6 @@ export async function dispatchWhatsAppWithConfig(
 }
 
 export async function sendWhatsAppNotification(lead: Lead): Promise<WhatsAppResult> {
-  const settings = getAdminSettings();
+  const settings = await getAdminSettings();
   return dispatchWhatsAppWithConfig(lead, settings.whatsapp, false);
 }

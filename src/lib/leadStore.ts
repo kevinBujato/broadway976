@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { classifyLeadTemperature, LeadTemperature } from "./leadFunnel";
+import { getSupabaseAdmin } from "./supabaseServer";
 
 export type VisitStatus = "pending" | "confirmed" | "completed" | "cancelled";
 
@@ -95,21 +96,82 @@ function ensureDirectory() {
   }
 }
 
+interface LeadRow {
+  id: string;
+  full_name: string;
+  email: string;
+  phone: string;
+  mortgage_pre_approval: string;
+  temperature: LeadTemperature;
+  preferred_date: string | null;
+  preferred_time: string | null;
+  scheduled_date_iso: string | null;
+  visit_status: VisitStatus;
+  notes: string | null;
+  status: "new" | "contacted" | "scheduled";
+  source: string;
+  email_preview_url: string | null;
+  buyer_email_preview_url: string | null;
+  whatsapp_status: "sent" | "skipped" | "failed" | null;
+  whatsapp_detail: string | null;
+  created_at: string;
+  updated_at?: string;
+}
+
+function leadToRow(lead: Lead): LeadRow {
+  return {
+    id: lead.id,
+    full_name: lead.fullName,
+    email: lead.email,
+    phone: lead.phone,
+    mortgage_pre_approval: lead.mortgagePreApproval,
+    temperature: lead.temperature,
+    preferred_date: lead.preferredDate ?? null,
+    preferred_time: lead.preferredTime ?? null,
+    scheduled_date_iso: lead.scheduledDateIso ?? null,
+    visit_status: lead.visitStatus,
+    notes: lead.notes ?? null,
+    status: lead.status,
+    source: lead.source,
+    email_preview_url: lead.emailPreviewUrl ?? null,
+    buyer_email_preview_url: lead.buyerEmailPreviewUrl ?? null,
+    whatsapp_status: lead.whatsappStatus ?? null,
+    whatsapp_detail: lead.whatsappDetail ?? null,
+    created_at: lead.createdAt,
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function rowToLead(row: LeadRow): Lead {
+  const createdYear = row.created_at ? new Date(row.created_at).getFullYear() : new Date().getFullYear();
+  return {
+    id: row.id,
+    fullName: row.full_name,
+    email: row.email,
+    phone: row.phone,
+    mortgagePreApproval: row.mortgage_pre_approval,
+    temperature: row.temperature || classifyLeadTemperature(row.mortgage_pre_approval || ""),
+    preferredDate: row.preferred_date ?? undefined,
+    preferredTime: row.preferred_time ?? undefined,
+    scheduledDateIso: row.scheduled_date_iso || parseLeadDateToIso(row.preferred_date ?? undefined, createdYear),
+    visitStatus: row.visit_status || "pending",
+    notes: row.notes ?? undefined,
+    createdAt: row.created_at,
+    status: row.status || "new",
+    source: row.source || "Hero Landing Form",
+    emailPreviewUrl: row.email_preview_url ?? undefined,
+    buyerEmailPreviewUrl: row.buyer_email_preview_url ?? undefined,
+    whatsappStatus: row.whatsapp_status ?? undefined,
+    whatsappDetail: row.whatsapp_detail ?? undefined,
+  };
+}
+
 export async function saveLead(
   leadData: Omit<Lead, "id" | "createdAt" | "status" | "temperature" | "visitStatus"> & {
     temperature?: LeadTemperature;
     visitStatus?: VisitStatus;
   }
 ): Promise<Lead> {
-  ensureDirectory();
-  const raw = fs.readFileSync(LEADS_FILE, "utf-8");
-  let leads: Lead[] = [];
-  try {
-    leads = JSON.parse(raw);
-  } catch {
-    leads = [];
-  }
-
   const resolvedIso =
     leadData.scheduledDateIso || parseLeadDateToIso(leadData.preferredDate, new Date().getFullYear());
 
@@ -123,24 +185,85 @@ export async function saveLead(
     status: resolvedIso ? "scheduled" : "new",
   };
 
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("leads")
+      .insert(leadToRow(newLead))
+      .select("*")
+      .single();
+    if (error) {
+      throw new Error(`Supabase saveLead failed: ${error.message}`);
+    }
+    return rowToLead(data as LeadRow);
+  }
+
+  ensureDirectory();
+  const raw = fs.readFileSync(LEADS_FILE, "utf-8");
+  let leads: Lead[] = [];
+  try {
+    leads = JSON.parse(raw);
+  } catch {
+    leads = [];
+  }
+
   leads.unshift(newLead);
   fs.writeFileSync(LEADS_FILE, JSON.stringify(leads, null, 2), "utf-8");
   return newLead;
 }
 
 export async function updateLead(id: string, patch: Partial<Lead>): Promise<Lead | null> {
+  const nextPatch = { ...patch };
+  if (nextPatch.preferredDate && !nextPatch.scheduledDateIso) {
+    const parsed = parseLeadDateToIso(nextPatch.preferredDate);
+    if (parsed) nextPatch.scheduledDateIso = parsed;
+  }
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const dbPatch: Record<string, unknown> = {
+      updated_at: new Date().toISOString(),
+    };
+    if (nextPatch.fullName !== undefined) dbPatch.full_name = nextPatch.fullName;
+    if (nextPatch.email !== undefined) dbPatch.email = nextPatch.email;
+    if (nextPatch.phone !== undefined) dbPatch.phone = nextPatch.phone;
+    if (nextPatch.mortgagePreApproval !== undefined) {
+      dbPatch.mortgage_pre_approval = nextPatch.mortgagePreApproval;
+    }
+    if (nextPatch.temperature !== undefined) dbPatch.temperature = nextPatch.temperature;
+    if (nextPatch.preferredDate !== undefined) dbPatch.preferred_date = nextPatch.preferredDate;
+    if (nextPatch.preferredTime !== undefined) dbPatch.preferred_time = nextPatch.preferredTime;
+    if (nextPatch.scheduledDateIso !== undefined) dbPatch.scheduled_date_iso = nextPatch.scheduledDateIso;
+    if (nextPatch.visitStatus !== undefined) dbPatch.visit_status = nextPatch.visitStatus;
+    if (nextPatch.notes !== undefined) dbPatch.notes = nextPatch.notes;
+    if (nextPatch.status !== undefined) dbPatch.status = nextPatch.status;
+    if (nextPatch.source !== undefined) dbPatch.source = nextPatch.source;
+    if (nextPatch.emailPreviewUrl !== undefined) dbPatch.email_preview_url = nextPatch.emailPreviewUrl;
+    if (nextPatch.buyerEmailPreviewUrl !== undefined) {
+      dbPatch.buyer_email_preview_url = nextPatch.buyerEmailPreviewUrl;
+    }
+    if (nextPatch.whatsappStatus !== undefined) dbPatch.whatsapp_status = nextPatch.whatsappStatus;
+    if (nextPatch.whatsappDetail !== undefined) dbPatch.whatsapp_detail = nextPatch.whatsappDetail;
+
+    const { data, error } = await supabase
+      .from("leads")
+      .update(dbPatch)
+      .eq("id", id)
+      .select("*")
+      .maybeSingle();
+
+    if (error) {
+      throw new Error(`Supabase updateLead failed: ${error.message}`);
+    }
+    return data ? rowToLead(data as LeadRow) : null;
+  }
+
   ensureDirectory();
   try {
     const raw = fs.readFileSync(LEADS_FILE, "utf-8");
     const leads: Lead[] = JSON.parse(raw);
     const idx = leads.findIndex((l) => l.id === id);
     if (idx === -1) return null;
-
-    const nextPatch = { ...patch };
-    if (nextPatch.preferredDate && !nextPatch.scheduledDateIso) {
-      const parsed = parseLeadDateToIso(nextPatch.preferredDate);
-      if (parsed) nextPatch.scheduledDateIso = parsed;
-    }
 
     leads[idx] = { ...leads[idx], ...nextPatch };
     fs.writeFileSync(LEADS_FILE, JSON.stringify(leads, null, 2), "utf-8");
@@ -151,6 +274,18 @@ export async function updateLead(id: string, patch: Partial<Lead>): Promise<Lead
 }
 
 export async function getLeads(): Promise<Lead[]> {
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("leads")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) {
+      throw new Error(`Supabase getLeads failed: ${error.message}`);
+    }
+    return ((data || []) as LeadRow[]).map(rowToLead);
+  }
+
   ensureDirectory();
   try {
     const raw = fs.readFileSync(LEADS_FILE, "utf-8");

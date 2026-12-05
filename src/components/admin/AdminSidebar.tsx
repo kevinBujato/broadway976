@@ -17,6 +17,7 @@ import {
   Flame,
   Menu,
   X,
+  LogOut,
 } from "lucide-react";
 import { AdminLang, AdminModuleId } from "./adminTypes";
 
@@ -25,6 +26,7 @@ interface AdminTopBarProps {
   setLang: (l: AdminLang) => void;
   mobileOpen: boolean;
   setMobileOpen: (v: boolean) => void;
+  onLogout?: () => void;
 }
 
 export function AdminTopBar({
@@ -32,6 +34,7 @@ export function AdminTopBar({
   setLang,
   mobileOpen,
   setMobileOpen,
+  onLogout,
 }: AdminTopBarProps) {
   return (
     <header className="w-full bg-white border-b border-[#EAE4DC] px-4 sm:px-6 py-3 sticky top-0 z-40">
@@ -99,6 +102,20 @@ export function AdminTopBar({
             <ExternalLink className="w-3.5 h-3.5 mr-1.5 text-[#7D4028]" />
             {lang === "es" ? "Ver Landing" : "View Landing"}
           </Link>
+
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="inline-flex items-center px-3 py-1.5 rounded-lg bg-white hover:bg-red-50 text-[#6B5D54] hover:text-red-700 border border-[#EAE4DC] hover:border-red-200 text-xs font-semibold transition"
+              title={lang === "es" ? "Cerrar sesión" : "Log Out"}
+            >
+              <LogOut className="w-3.5 h-3.5 sm:mr-1.5" />
+              <span className="hidden sm:inline">
+                {lang === "es" ? "Cerrar sesión" : "Log Out"}
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </header>

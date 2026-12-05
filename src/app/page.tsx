@@ -3,7 +3,7 @@ import { getLandingConfig } from "@/lib/landingConfigStore";
 
 export const dynamic = "force-dynamic";
 
-export default function Home() {
-  const initialConfig = getLandingConfig();
+export default async function Home() {
+  const initialConfig = await getLandingConfig();
   return <LandingClient initialConfig={initialConfig} />;
 }

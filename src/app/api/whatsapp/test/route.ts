@@ -2,11 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import { dispatchWhatsAppWithConfig } from "@/lib/whatsappService";
 import { getAdminSettings, WhatsAppSettings } from "@/lib/settingsStore";
 import { Lead } from "@/lib/leadStore";
+import { requireAdminRequest } from "@/lib/adminAuth";
 
 export async function POST(req: NextRequest) {
+  const authError = await requireAdminRequest(req);
+  if (authError) return authError;
   try {
     const body = await req.json().catch(() => ({}));
-    const currentSettings = getAdminSettings();
+    const currentSettings = await getAdminSettings();
     const waConfig: WhatsAppSettings = {
       ...currentSettings.whatsapp,
       ...(body?.whatsapp || {}),

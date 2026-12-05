@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getAdminSettings, saveAdminSettings } from "@/lib/settingsStore";
 import { getEmailDeliveryStatus } from "@/lib/emailService";
+import { requireAdminRequest } from "@/lib/adminAuth";
+import { isSupabaseConfigured } from "@/lib/supabaseServer";
 
 const funnelTemplateSchema = z.object({
   subject: z.string().min(1),
@@ -40,11 +42,18 @@ const settingsSchema = z.object({
   }),
 });
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const authError = await requireAdminRequest(req);
+  if (authError) return authError;
   try {
-    const settings = getAdminSettings();
-    const emailStatus = getEmailDeliveryStatus();
-    return NextResponse.json({ success: true, settings, emailStatus });
+    const settings = await getAdminSettings();
+    const emailStatus = await getEmailDeliveryStatus(settings);
+    return NextResponse.json({
+      success: true,
+      settings,
+      emailStatus,
+      storageMode: isSupabaseConfigured() ? "supabase" : "local_json",
+    });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed to load settings";
     return NextResponse.json({ success: false, message: msg }, { status: 500 });
@@ -52,6 +61,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const authError = await requireAdminRequest(req);
+  if (authError) return authError;
   try {
     const body = await req.json();
     const parsed = settingsSchema.safeParse(body);
@@ -62,9 +73,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const saved = saveAdminSettings(parsed.data);
-    const emailStatus = getEmailDeliveryStatus();
-    return NextResponse.json({ success: true, settings: saved, emailStatus });
+    const saved = await saveAdminSettings(parsed.data);
+    const emailStatus = await getEmailDeliveryStatus(saved);
+    return NextResponse.json({
+      success: true,
+      settings: saved,
+      emailStatus,
+      storageMode: isSupabaseConfigured() ? "supabase" : "local_json",
+    });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed to save settings";
     return NextResponse.json({ success: false, message: msg }, { status: 500 });

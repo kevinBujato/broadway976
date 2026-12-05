@@ -58,6 +58,10 @@ export default function AdminDashboard() {
         fetch("/api/settings"),
         fetch("/api/media"),
       ]);
+      if (leadsRes.status === 401 || settingsRes.status === 401 || mediaRes.status === 401) {
+        window.location.replace("/admin/login");
+        return;
+      }
       const leadsData = await leadsRes.json();
       const settingsData = await settingsRes.json();
       const mediaData = await mediaRes.json();
@@ -74,6 +78,10 @@ export default function AdminDashboard() {
   const refreshMedia = useCallback(async () => {
     try {
       const mediaRes = await fetch("/api/media");
+      if (mediaRes.status === 401) {
+        window.location.replace("/admin/login");
+        return;
+      }
       const mediaData = await mediaRes.json();
       if (mediaData.assets) setAssets(mediaData.assets);
     } catch (err) {
@@ -84,6 +92,14 @@ export default function AdminDashboard() {
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
+
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/admin/auth/logout", { method: "POST" });
+    } finally {
+      window.location.assign("/admin/login");
+    }
+  };
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -96,6 +112,10 @@ export default function AdminDashboard() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(settings),
       });
+      if (res.status === 401) {
+        window.location.replace("/admin/login");
+        return;
+      }
       const data = await res.json();
       if (res.ok) {
         if (data.settings) setSettings(data.settings);
@@ -130,6 +150,7 @@ export default function AdminDashboard() {
         setLang={handleSetLang}
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
+        onLogout={handleLogout}
       />
 
       <div className="flex-1 flex min-w-0">

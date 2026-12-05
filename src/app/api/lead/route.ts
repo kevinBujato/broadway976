@@ -4,6 +4,7 @@ import { saveLead, updateLead, getLeads } from "@/lib/leadStore";
 import { sendLeadNotifications } from "@/lib/emailService";
 import { sendWhatsAppNotification } from "@/lib/whatsappService";
 import { classifyLeadTemperature } from "@/lib/leadFunnel";
+import { isAdminRequest, requireAdminRequest } from "@/lib/adminAuth";
 
 const leadSchema = z.object({
   fullName: z.string().trim().min(2, "Full name must be at least 2 characters"),
@@ -65,7 +66,8 @@ export async function POST(req: NextRequest) {
       source: validData.source,
     });
 
-    if (validData.skipNotifications) {
+    const canSkipNotifications = Boolean(validData.skipNotifications) && (await isAdminRequest(req));
+    if (canSkipNotifications) {
       return NextResponse.json({
         success: true,
         message: "Appointment saved",
@@ -106,7 +108,9 @@ export async function POST(req: NextRequest) {
   }
 }
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const authError = await requireAdminRequest(req);
+  if (authError) return authError;
   try {
     const leads = await getLeads();
     return NextResponse.json({ success: true, count: leads.length, leads });
@@ -117,6 +121,8 @@ export async function GET() {
 }
 
 export async function PATCH(req: NextRequest) {
+  const authError = await requireAdminRequest(req);
+  if (authError) return authError;
   try {
     const body = await req.json();
     const parsed = patchLeadSchema.safeParse(body);

@@ -1,6 +1,6 @@
 import nodemailer, { Transporter } from "nodemailer";
 import { Lead } from "./leadStore";
-import { AdminSettings, getAdminSettings } from "./settingsStore";
+import { AdminSettings, DEFAULT_ADMIN_SETTINGS, getAdminSettings } from "./settingsStore";
 import { renderFunnelText, LeadTemperature } from "./leadFunnel";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -35,7 +35,7 @@ function formatFromHeader(name: string, email: string): string {
 }
 
 export function resolveMailSender(settings?: AdminSettings): string {
-  const s = settings || getAdminSettings();
+  const s = settings || DEFAULT_ADMIN_SETTINGS;
   const displayName = (s.senderName || "Joel Rubiera • Haverhill Premier Living").trim();
 
   // 1. Explicit env override takes precedence when domain is ready
@@ -61,8 +61,8 @@ export function resolveMailSender(settings?: AdminSettings): string {
   return formatFromHeader(displayName, "leads@yourdomain.example");
 }
 
-export function getEmailDeliveryStatus(): EmailDeliveryStatus {
-  const settings = getAdminSettings();
+export async function getEmailDeliveryStatus(settings?: AdminSettings): Promise<EmailDeliveryStatus> {
+  const resolvedSettings = settings || (await getAdminSettings());
   const configured = Boolean(
     process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS
   );
@@ -71,7 +71,7 @@ export function getEmailDeliveryStatus(): EmailDeliveryStatus {
     mode: configured ? "smtp" : "ethereal_test",
     smtpHost: process.env.SMTP_HOST || "smtp.ethereal.email",
     smtpPort: Number(process.env.SMTP_PORT) || 587,
-    fromAddress: resolveMailSender(settings),
+    fromAddress: resolveMailSender(resolvedSettings),
   };
 }
 
@@ -79,7 +79,7 @@ export async function sendLeadNotifications(
   lead: Lead
 ): Promise<{ success: boolean; previewUrl?: string; buyerPreviewUrl?: string; error?: string }> {
   try {
-    const settings = getAdminSettings();
+    const settings = await getAdminSettings();
     let transporter: Transporter;
     let isTestAccount = false;
 

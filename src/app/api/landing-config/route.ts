@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLandingConfig, saveLandingConfig, resetLandingConfig } from "@/lib/landingConfigStore";
+import { requireAdminRequest } from "@/lib/adminAuth";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
+  const authError = await requireAdminRequest(req);
+  if (authError) return authError;
   try {
-    const config = getLandingConfig();
+    const config = await getLandingConfig();
     return NextResponse.json({ success: true, config });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed to load landing config";
@@ -12,6 +15,8 @@ export async function GET() {
 }
 
 export async function PUT(req: NextRequest) {
+  const authError = await requireAdminRequest(req);
+  if (authError) return authError;
   try {
     const body = await req.json();
     if (!body || !Array.isArray(body.sections)) {
@@ -20,7 +25,7 @@ export async function PUT(req: NextRequest) {
         { status: 400 }
       );
     }
-    const saved = saveLandingConfig(body);
+    const saved = await saveLandingConfig(body);
     return NextResponse.json({ success: true, config: saved });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed to save landing config";
@@ -28,9 +33,11 @@ export async function PUT(req: NextRequest) {
   }
 }
 
-export async function POST() {
+export async function POST(req: NextRequest) {
+  const authError = await requireAdminRequest(req);
+  if (authError) return authError;
   try {
-    const reset = resetLandingConfig();
+    const reset = await resetLandingConfig();
     return NextResponse.json({ success: true, config: reset });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : "Failed to reset landing config";
