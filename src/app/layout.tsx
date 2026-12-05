@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Inter } from "next/font/google";
+import GoogleTagManager from "@/components/GoogleTagManager";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -53,8 +54,10 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="dns-prefetch" href="https://www.googletagmanager.com" />
       </head>
       <body className={`${inter.variable} ${playfair.variable} font-sans bg-cream-50 text-slate-850 antialiased selection:bg-terracotta-500 selection:text-white`}>
+        <GoogleTagManager />
         {children}
       </body>
     </html>

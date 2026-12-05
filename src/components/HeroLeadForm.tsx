@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { CheckCircle2, AlertCircle, Loader2, Calendar, Clock, Phone, ArrowLeft } from "lucide-react";
 import { useLanguage, COPY } from "@/lib/i18n";
+import { pushGtmEvent } from "@/lib/gtm";
 
 function formatIsoDateLabel(iso: string, lang: "en" | "es"): string {
   const parts = iso.split("-").map(Number);
@@ -150,6 +151,13 @@ export default function HeroLeadForm({
 
       if (response.ok && result.success) {
         setFormData((prev) => ({ ...prev, preferredDate: resolvedPreferredDate }));
+        pushGtmEvent("generate_lead", {
+          lead_source: source,
+          mortgage_pre_approval: formData.mortgagePreApproval,
+          preferred_date: resolvedPreferredDate,
+          preferred_time: formData.preferredTime,
+          language: lang,
+        });
         setSubmitStatus("success");
       } else {
         setSubmitStatus("error");
