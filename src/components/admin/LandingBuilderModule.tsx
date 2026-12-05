@@ -1221,18 +1221,8 @@ export default function LandingBuilderModule({
                           updateSectionSettings(selectedSection.id, { photoDesc: v })
                         }
                       />
-                      <MediaControl
-                        label="Archivo PDF Descargable"
-                        type="pdf"
-                        url={selectedSection.settings.pdfUrl}
-                        onPick={() =>
-                          openPicker("pdf", selectedSection.settings.pdfUrl, (url) =>
-                            updateSectionSettings(selectedSection.id, { pdfUrl: url })
-                          )
-                        }
-                      />
                       <BilingualInput
-                        label="Texto del Botón Descarga"
+                        label="Texto del Botón CTA (Lleva al Formulario)"
                         value={selectedSection.settings.downloadBtnLabel}
                         onChange={(v) =>
                           updateSectionSettings(selectedSection.id, { downloadBtnLabel: v })

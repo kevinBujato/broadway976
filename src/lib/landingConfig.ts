@@ -211,7 +211,7 @@ export const SECTION_CATALOG: {
     type: "property_layout",
     label: "Distribución y Ubicación",
     category: "Contenido",
-    description: "Fotografía de concepto abierto, mapa de puntos cercanos y descarga de brochure PDF.",
+    description: "Fotografía de concepto abierto, mapa de puntos cercanos y botón de llamado a la acción hacia el formulario.",
   },
   {
     type: "walkthrough_booking",
@@ -402,10 +402,10 @@ export function getDefaultSectionSettings(type: SectionType): {
             es: "Haverhill • Área Metropolitana de Boston",
           },
           downloadBtnLabel: {
-            en: "Download Full Brochure & Floor Plan",
-            es: "Descargar Brochure y Planos Completos",
+            en: "Get Full Property Details & Book a Tour",
+            es: "Solicitar Detalles y Agendar Visita Privada",
           },
-          pdfUrl: "/documents/976-Broadway-Floor-Plans.pdf",
+          pdfUrl: "",
           pins: [
             {
               id: "pin1",
@@ -699,7 +699,7 @@ export const DEFAULT_LANDING_CONFIG: LandingConfig = {
     },
     privacyLabel: { en: "Privacy Policy", es: "Política de Privacidad" },
     termsLabel: { en: "Terms of Service", es: "Términos de Servicio" },
-    showAdminLink: true,
+    showAdminLink: false,
     showEqualHousing: true,
     backgroundColor: "#0b1528",
     textColor: "#94a3b8",

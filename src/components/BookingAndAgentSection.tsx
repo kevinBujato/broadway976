@@ -516,7 +516,7 @@ export default function BookingAndAgentSection({
             </div>
           </div>
 
-          <div className="md:col-span-5 flex flex-wrap items-center justify-start md:justify-end gap-6 sm:gap-8 opacity-85">
+          <div className="md:col-span-5 flex flex-wrap items-center justify-center md:justify-end gap-6 sm:gap-8 opacity-85">
             <div className="flex flex-col items-center text-center">
               <ShieldCheck className="w-6 h-6 mb-0.5" style={{ color: resolvedStyle.textColor || "#0b1528" }} />
               <span className="text-[9px] uppercase font-bold tracking-tight">

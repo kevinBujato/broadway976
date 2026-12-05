@@ -51,3 +51,64 @@ body {
 .soft-pulse {
   animation: softPulse 2.5s infinite ease-in-out;
 }
+
+/* Mobile infinite marquee for QuickSpecsBar */
+@keyframes specsMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.specs-marquee-viewport {
+  container-type: inline-size;
+  overflow: hidden;
+  width: 100%;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 6%,
+    #000 94%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 6%,
+    #000 94%,
+    transparent 100%
+  );
+}
+
+.specs-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: specsMarquee var(--marquee-duration, 14s) linear infinite;
+}
+
+.specs-marquee-viewport:hover .specs-marquee-track,
+.specs-marquee-viewport:active .specs-marquee-track {
+  animation-play-state: paused;
+}
+
+.specs-marquee-item {
+  width: 50cqw;
+  flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .specs-marquee-viewport {
+    overflow-x: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .specs-marquee-track {
+    animation: none;
+  }
+  .specs-marquee-clone {
+    display: none;
+  }
+}

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useLanguage, COPY } from "@/lib/i18n";
 import { DEFAULT_LANDING_CONFIG, FooterConfig } from "@/lib/landingConfig";
 import { pickText } from "@/lib/landingHelpers";
@@ -27,7 +26,7 @@ export default function Footer({ config = DEFAULT_LANDING_CONFIG.footer }: Foote
             <strong className="text-white">{config.brand || t.brand}</strong>{" "}
             {pickText(config.legal, lang, t.legal)}
           </p>
-          <div className="flex space-x-4 text-[11px] opacity-80 pt-1">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] opacity-80 pt-1">
             <span className="hover:text-white cursor-pointer">
               {pickText(config.privacyLabel, lang, t.privacy)}
             </span>
@@ -35,14 +34,6 @@ export default function Footer({ config = DEFAULT_LANDING_CONFIG.footer }: Foote
             <span className="hover:text-white cursor-pointer">
               {pickText(config.termsLabel, lang, t.terms)}
             </span>
-            {config.showAdminLink !== false && (
-              <>
-                <span>•</span>
-                <Link href="/admin" className="hover:text-white underline">
-                  {t.admin}
-                </Link>
-              </>
-            )}
           </div>
         </div>
 

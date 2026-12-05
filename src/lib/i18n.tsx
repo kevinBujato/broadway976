@@ -139,7 +139,7 @@ export const COPY = {
         diningDesc: "Downtown cafes & Whole Foods",
       },
       areaFooter: "Haverhill • Greater Boston Metro Area",
-      downloadBtn: "Download Full Brochure & Floor Plan",
+      downloadBtn: "Get Full Property Details & Book a Tour",
     },
     booking: {
       heading: "Book Your Private Walk-Through",
@@ -295,7 +295,7 @@ export const COPY = {
         diningDesc: "Cafés céntricos y Whole Foods",
       },
       areaFooter: "Haverhill • Área Metropolitana de Boston",
-      downloadBtn: "Descargar Brochure y Planos Completos",
+      downloadBtn: "Solicitar Detalles y Agendar Visita Privada",
     },
     booking: {
       heading: "Reserva Tu Recorrido Privado",
