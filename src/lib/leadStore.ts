@@ -24,6 +24,8 @@ export interface Lead {
   buyerEmailPreviewUrl?: string;
   whatsappStatus?: "sent" | "skipped" | "failed";
   whatsappDetail?: string;
+  smsStatus?: "sent" | "skipped" | "failed";
+  smsDetail?: string;
 }
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -114,12 +116,14 @@ interface LeadRow {
   buyer_email_preview_url: string | null;
   whatsapp_status: "sent" | "skipped" | "failed" | null;
   whatsapp_detail: string | null;
+  sms_status?: "sent" | "skipped" | "failed" | null;
+  sms_detail?: string | null;
   created_at: string;
   updated_at?: string;
 }
 
 function leadToRow(lead: Lead): LeadRow {
-  return {
+  const row: LeadRow = {
     id: lead.id,
     full_name: lead.fullName,
     email: lead.email,
@@ -140,6 +144,9 @@ function leadToRow(lead: Lead): LeadRow {
     created_at: lead.createdAt,
     updated_at: new Date().toISOString(),
   };
+  if (lead.smsStatus !== undefined) row.sms_status = lead.smsStatus;
+  if (lead.smsDetail !== undefined) row.sms_detail = lead.smsDetail;
+  return row;
 }
 
 function rowToLead(row: LeadRow): Lead {
@@ -163,6 +170,8 @@ function rowToLead(row: LeadRow): Lead {
     buyerEmailPreviewUrl: row.buyer_email_preview_url ?? undefined,
     whatsappStatus: row.whatsapp_status ?? undefined,
     whatsappDetail: row.whatsapp_detail ?? undefined,
+    smsStatus: row.sms_status ?? undefined,
+    smsDetail: row.sms_detail ?? undefined,
   };
 }
 
@@ -244,13 +253,30 @@ export async function updateLead(id: string, patch: Partial<Lead>): Promise<Lead
     }
     if (nextPatch.whatsappStatus !== undefined) dbPatch.whatsapp_status = nextPatch.whatsappStatus;
     if (nextPatch.whatsappDetail !== undefined) dbPatch.whatsapp_detail = nextPatch.whatsappDetail;
+    if (nextPatch.smsStatus !== undefined) dbPatch.sms_status = nextPatch.smsStatus;
+    if (nextPatch.smsDetail !== undefined) dbPatch.sms_detail = nextPatch.smsDetail;
 
-    const { data, error } = await supabase
+    let { data, error } = await supabase
       .from("leads")
       .update(dbPatch)
       .eq("id", id)
       .select("*")
       .maybeSingle();
+
+    if (
+      error &&
+      ("sms_status" in dbPatch || "sms_detail" in dbPatch) &&
+      /sms_status|sms_detail|PGRST204|42703/i.test(`${error.code || ""} ${error.message || ""}`)
+    ) {
+      delete dbPatch.sms_status;
+      delete dbPatch.sms_detail;
+      ({ data, error } = await supabase
+        .from("leads")
+        .update(dbPatch)
+        .eq("id", id)
+        .select("*")
+        .maybeSingle());
+    }
 
     if (error) {
       throw new Error(`Supabase updateLead failed: ${error.message}`);

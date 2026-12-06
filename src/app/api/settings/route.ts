@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { getAdminSettings, saveAdminSettings } from "@/lib/settingsStore";
+import { DEFAULT_ADMIN_SETTINGS, getAdminSettings, saveAdminSettings } from "@/lib/settingsStore";
 import { getEmailDeliveryStatus } from "@/lib/emailService";
+import { getSmsDeliveryStatus } from "@/lib/smsService";
 import { requireAdminRequest } from "@/lib/adminAuth";
 import { isSupabaseConfigured } from "@/lib/supabaseServer";
 
@@ -40,6 +41,17 @@ const settingsSchema = z.object({
     metaIncludeTemplateParams: z.boolean().default(false),
     webhookUrl: z.string().default(""),
   }),
+  sms: z
+    .object({
+      enabled: z.boolean().default(false),
+      sender: z.string().default("HaverhillPL"),
+      organisationPrefix: z.string().default("Haverhill Premier Living"),
+      tag: z.string().default("lead-tour-confirmation"),
+      defaultCountryCode: z.string().default("1"),
+      unicodeEnabled: z.boolean().default(false),
+      messageTemplate: z.string().min(1),
+    })
+    .default(DEFAULT_ADMIN_SETTINGS.sms),
 });
 
 export async function GET(req: NextRequest) {
@@ -47,11 +59,15 @@ export async function GET(req: NextRequest) {
   if (authError) return authError;
   try {
     const settings = await getAdminSettings();
-    const emailStatus = await getEmailDeliveryStatus(settings);
+    const [emailStatus, smsStatus] = await Promise.all([
+      getEmailDeliveryStatus(settings),
+      getSmsDeliveryStatus(settings),
+    ]);
     return NextResponse.json({
       success: true,
       settings,
       emailStatus,
+      smsStatus,
       storageMode: isSupabaseConfigured() ? "supabase" : "local_json",
     });
   } catch (error: unknown) {
@@ -74,11 +90,15 @@ export async function POST(req: NextRequest) {
     }
 
     const saved = await saveAdminSettings(parsed.data);
-    const emailStatus = await getEmailDeliveryStatus(saved);
+    const [emailStatus, smsStatus] = await Promise.all([
+      getEmailDeliveryStatus(saved),
+      getSmsDeliveryStatus(saved),
+    ]);
     return NextResponse.json({
       success: true,
       settings: saved,
       emailStatus,
+      smsStatus,
       storageMode: isSupabaseConfigured() ? "supabase" : "local_json",
     });
   } catch (error: unknown) {

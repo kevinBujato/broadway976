@@ -50,5 +50,6 @@ export const config = {
     "/api/landing-config/:path*",
     "/api/media/:path*",
     "/api/whatsapp/:path*",
+    "/api/sms/:path*",
   ],
 };

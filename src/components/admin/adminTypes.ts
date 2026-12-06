@@ -6,6 +6,7 @@ export type AdminModuleId =
   | "prospects"
   | "landing_builder"
   | "email_funnel"
+  | "brevo_sms"
   | "whatsapp_cloud"
   | "resources";
 
@@ -33,6 +34,18 @@ export interface Lead {
   buyerEmailPreviewUrl?: string;
   whatsappStatus?: "sent" | "skipped" | "failed";
   whatsappDetail?: string;
+  smsStatus?: "sent" | "skipped" | "failed";
+  smsDetail?: string;
+}
+
+export interface BrevoSmsSettings {
+  enabled: boolean;
+  sender: string;
+  organisationPrefix: string;
+  tag: string;
+  defaultCountryCode: string;
+  unicodeEnabled: boolean;
+  messageTemplate: string;
 }
 
 export interface AdminSettings {
@@ -65,6 +78,7 @@ export interface AdminSettings {
     metaIncludeTemplateParams: boolean;
     webhookUrl: string;
   };
+  sms: BrevoSmsSettings;
 }
 
 export interface EmailDeliveryStatus {
@@ -73,6 +87,13 @@ export interface EmailDeliveryStatus {
   smtpHost: string;
   smtpPort: number;
   fromAddress: string;
+}
+
+export interface SmsDeliveryStatus {
+  apiKeyConfigured: boolean;
+  enabled: boolean;
+  ready: boolean;
+  sender: string;
 }
 
 export interface MediaAsset {

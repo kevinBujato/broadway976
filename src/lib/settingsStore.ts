@@ -25,6 +25,16 @@ export interface WhatsAppSettings {
   webhookUrl: string;
 }
 
+export interface BrevoSmsSettings {
+  enabled: boolean;
+  sender: string;
+  organisationPrefix: string;
+  tag: string;
+  defaultCountryCode: string;
+  unicodeEnabled: boolean;
+  messageTemplate: string;
+}
+
 export interface AdminSettings {
   adminEmail: string;
   senderName: string;
@@ -34,6 +44,7 @@ export interface AdminSettings {
   autoSendBuyerEmail: boolean;
   funnelTemplates: FunnelTemplates;
   whatsapp: WhatsAppSettings;
+  sms: BrevoSmsSettings;
 }
 
 const DATA_DIR = path.join(process.cwd(), "data");
@@ -65,6 +76,16 @@ export const DEFAULT_ADMIN_SETTINGS: AdminSettings = {
     metaIncludeTemplateParams: false,
     webhookUrl: "",
   },
+  sms: {
+    enabled: false,
+    sender: "HaverhillPL",
+    organisationPrefix: "Haverhill Premier Living",
+    tag: "lead-tour-confirmation",
+    defaultCountryCode: "1",
+    unicodeEnabled: false,
+    messageTemplate:
+      "Hi {{fullName}}, we received your tour request for 976 Broadway, Haverhill MA ({{tourSlot}}). Joel Rubiera will contact you shortly. Questions? (617) 388-9697.",
+  },
 };
 
 function ensureSettingsFile() {
@@ -88,6 +109,10 @@ function mergeAdminSettings(parsed: Partial<AdminSettings> | null | undefined): 
     whatsapp: {
       ...DEFAULT_ADMIN_SETTINGS.whatsapp,
       ...(parsed?.whatsapp || {}),
+    },
+    sms: {
+      ...DEFAULT_ADMIN_SETTINGS.sms,
+      ...(parsed?.sms || {}),
     },
   };
 }

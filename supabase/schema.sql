@@ -23,6 +23,8 @@ create table if not exists public.leads (
   buyer_email_preview_url text,
   whatsapp_status text check (whatsapp_status in ('sent', 'skipped', 'failed')),
   whatsapp_detail text,
+  sms_status text check (sms_status in ('sent', 'skipped', 'failed')),
+  sms_detail text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -31,6 +33,10 @@ create index if not exists idx_leads_created_at_desc on public.leads (created_at
 create index if not exists idx_leads_scheduled_date_iso on public.leads (scheduled_date_iso);
 
 alter table public.leads enable row level security;
+
+-- Idempotent SMS status columns for existing deployments
+alter table public.leads add column if not exists sms_status text check (sms_status in ('sent', 'skipped', 'failed'));
+alter table public.leads add column if not exists sms_detail text;
 
 -- 2. Admin Settings (Email Funnel & WhatsApp Cloud Config)
 create table if not exists public.app_settings (

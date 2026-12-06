@@ -12,11 +12,13 @@ import {
   AlertCircle,
   MessageCircle,
   Mail,
+  Smartphone,
 } from "lucide-react";
 import {
   AdminLang,
   AdminSettings,
   EmailDeliveryStatus,
+  SmsDeliveryStatus,
   LeadTemperature,
   WhatsAppProvider,
 } from "./adminTypes";
@@ -398,6 +400,389 @@ export function EmailFunnelModule({
             </div>
           )}
         </div>
+      </div>
+    </form>
+  );
+}
+
+export function BrevoSmsModule({
+  lang = "es",
+  settings,
+  setSettings,
+  smsStatus,
+  onSave,
+  saving,
+  saveFeedback,
+}: {
+  lang?: AdminLang;
+  settings: AdminSettings;
+  setSettings: (s: AdminSettings) => void;
+  smsStatus?: SmsDeliveryStatus | null;
+  onSave: (e: React.FormEvent) => void;
+  saving: boolean;
+  saveFeedback: string;
+}) {
+  const es = lang === "es";
+  const [testPhone, setTestPhone] = useState("");
+  const [testingSms, setTestingSms] = useState(false);
+  const [smsTestResult, setSmsTestResult] = useState<{
+    status: string;
+    detail: string;
+    previewMessage?: string;
+  } | null>(null);
+
+  const sms = settings.sms;
+  const templateText = sms.messageTemplate || "";
+  const segmentLimit = sms.unicodeEnabled ? 70 : 160;
+  const fullPreviewLength =
+    (sms.organisationPrefix ? sms.organisationPrefix.trim().length + 1 : 0) + templateText.length;
+  const segments = Math.max(1, Math.ceil(fullPreviewLength / segmentLimit));
+  const hasStopKeyword = /\bstop\b/i.test(templateText);
+
+  const liveRenderedPreview = templateText
+    .replace(/\{\{\s*fullName\s*\}\}/gi, "Kevin")
+    .replace(/\{\{\s*tourSlot\s*\}\}/gi, "Sun, Dec 6 - Morning")
+    .replace(/\{\{\s*phone\s*\}\}/gi, "(617) 555-0199")
+    .replace(/\{\{\s*financing\s*\}\}/gi, "Pre-Approved");
+
+  const handleTestSms = async () => {
+    setTestingSms(true);
+    setSmsTestResult(null);
+    try {
+      const res = await fetch("/api/sms/test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ testPhone: testPhone.trim(), sms }),
+      });
+      if (res.status === 401) {
+        window.location.replace("/admin/login");
+        return;
+      }
+      const data = await res.json();
+      setSmsTestResult({
+        status: data.status || (data.success ? "sent" : "failed"),
+        detail: data.detail || "No response detail",
+        previewMessage: data.previewMessage,
+      });
+    } catch {
+      setSmsTestResult({
+        status: "failed",
+        detail: "Network error calling /api/sms/test",
+      });
+    } finally {
+      setTestingSms(false);
+    }
+  };
+
+  return (
+    <form onSubmit={onSave} className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#2B1B12]">
+            {es ? "SMS Transaccional (Brevo)" : "Transactional SMS (Brevo)"}
+          </h1>
+          <p className="text-xs sm:text-sm text-[#6B5D54] mt-1">
+            {es
+              ? "Confirmación automática por SMS al prospecto cuando envía su solicitud de visita."
+              : "Automatic SMS confirmation sent to the prospect right after submitting a tour request."}
+          </p>
+        </div>
+
+        <button
+          type="submit"
+          disabled={saving}
+          className="inline-flex items-center px-5 py-2.5 rounded-xl bg-[#7D4028] hover:bg-[#66331F] text-white font-bold text-xs transition disabled:opacity-60 self-start sm:self-auto"
+        >
+          <Save className="w-4 h-4 mr-1.5" />
+          {saving
+            ? es
+              ? "Guardando..."
+              : "Saving..."
+            : es
+            ? "Guardar Configuración"
+            : "Save Settings"}
+        </button>
+      </div>
+
+      {saveFeedback && (
+        <div className="p-3 rounded-xl bg-[#ECFDF5] border border-[#A7F3D0] text-[#047857] text-xs font-semibold flex items-center">
+          <Check className="w-4 h-4 mr-2" />
+          {saveFeedback}
+        </div>
+      )}
+
+      {/* Status & Readiness Card */}
+      <div className="bg-white rounded-2xl border border-[#EAE4DC] p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-[#F2ECE4]">
+          <label className="flex items-center space-x-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={sms.enabled}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  sms: { ...sms, enabled: e.target.checked },
+                })
+              }
+              className="w-4 h-4 accent-[#7D4028] rounded"
+            />
+            <div>
+              <span className="block text-sm font-bold text-[#2B1B12]">
+                {es
+                  ? "Enviar SMS automático de confirmación al prospecto"
+                  : "Send automatic SMS confirmation to prospect"}
+              </span>
+              <span className="block text-xs text-[#8C7B70]">
+                {es
+                  ? "Solo se dispara si BREVO_API_KEY está configurada y el interruptor está activo."
+                  : "Dispatches only when BREVO_API_KEY is configured and this toggle is enabled."}
+              </span>
+            </div>
+          </label>
+
+          {smsStatus?.ready ? (
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#ECFDF5] text-[#047857] border border-[#A7F3D0]">
+              <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+              {es ? "Brevo SMS Activo" : "Brevo SMS Active"}
+            </span>
+          ) : smsStatus?.apiKeyConfigured ? (
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#FEF6E6] text-[#B45309] border border-[#FDE68A]">
+              {es ? "BREVO_API_KEY Lista (Pausado)" : "BREVO_API_KEY Ready (Paused)"}
+            </span>
+          ) : (
+            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-[#FFF1F2] text-[#BE123C] border border-[#FECDD3]">
+              <AlertCircle className="w-3.5 h-3.5 mr-1.5" />
+              {es ? "Falta BREVO_API_KEY en Vercel" : "Missing BREVO_API_KEY in Vercel"}
+            </span>
+          )}
+        </div>
+
+        {/* Sender & US Carrier Compliance Fields */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div>
+            <label className="block text-xs font-bold text-[#3D312A] mb-1">
+              {es ? "Sender ID / Toll-Free (Brevo)" : "Sender ID / Toll-Free (Brevo)"}
+            </label>
+            <input
+              type="text"
+              value={sms.sender}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  sms: { ...sms, sender: e.target.value },
+                })
+              }
+              placeholder="HaverhillPL"
+              maxLength={15}
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#EAE4DC] text-sm text-[#2B1B12]"
+            />
+            <p className="text-[11px] text-[#8C7B70] mt-1">
+              {es
+                ? "Máx. 11 letras/números o 15 dígitos (para EE. UU. usa tu número Toll-Free aprobado)."
+                : "Max 11 alphanumeric chars or 15 digits (use your approved US Toll-Free number)."}
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#3D312A] mb-1">
+              {es ? "Prefijo de Marca (EE. UU.)" : "Organization Prefix (US)"}
+            </label>
+            <input
+              type="text"
+              value={sms.organisationPrefix}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  sms: { ...sms, organisationPrefix: e.target.value },
+                })
+              }
+              placeholder="Haverhill Premier Living"
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#EAE4DC] text-sm text-[#2B1B12]"
+            />
+            <p className="text-[11px] text-[#8C7B70] mt-1">
+              {es
+                ? "Brevo lo antepone para cumplir requisitos de operadores en EE. UU."
+                : "Prepended by Brevo for US carrier identification compliance."}
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#3D312A] mb-1">
+              {es ? "Código País por Defecto" : "Default Country Code"}
+            </label>
+            <input
+              type="text"
+              value={sms.defaultCountryCode}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  sms: { ...sms, defaultCountryCode: e.target.value },
+                })
+              }
+              placeholder="1"
+              maxLength={4}
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#EAE4DC] text-sm text-[#2B1B12]"
+            />
+            <p className="text-[11px] text-[#8C7B70] mt-1">
+              {es
+                ? "Usa 1 para números de EE. UU. de 10 dígitos."
+                : "Use 1 to auto-prefix 10-digit US numbers."}
+            </p>
+          </div>
+
+          <div>
+            <label className="block text-xs font-bold text-[#3D312A] mb-1">
+              {es ? "Etiqueta (Tag Brevo)" : "Brevo Tag"}
+            </label>
+            <input
+              type="text"
+              value={sms.tag}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  sms: { ...sms, tag: e.target.value },
+                })
+              }
+              placeholder="lead-tour-confirmation"
+              className="w-full px-3 py-2 rounded-xl bg-[#FAF7F2] border border-[#EAE4DC] text-sm text-[#2B1B12]"
+            />
+            <label className="inline-flex items-center gap-2 mt-2 cursor-pointer text-xs text-[#6B5D54]">
+              <input
+                type="checkbox"
+                checked={sms.unicodeEnabled}
+                onChange={(e) =>
+                  setSettings({
+                    ...settings,
+                    sms: { ...sms, unicodeEnabled: e.target.checked },
+                  })
+                }
+                className="w-3.5 h-3.5 accent-[#7D4028] rounded"
+              />
+              <span>{es ? "Permitir tildes/Unicode (70 chars/seg)" : "Enable Unicode/accents (70 chars/seg)"}</span>
+            </label>
+          </div>
+        </div>
+
+        {/* Message Template + Live Preview */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
+          <div className="lg:col-span-7 space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label className="text-xs font-bold text-[#3D312A]">
+                {es ? "Mensaje SMS para el Prospecto" : "Prospect Confirmation SMS Template"}
+              </label>
+              <span className="text-[11px] font-mono text-[#8C7B70]">
+                {fullPreviewLength} chars • {segments}{" "}
+                {segments === 1 ? (es ? "segmento" : "segment") : es ? "segmentos" : "segments"}
+              </span>
+            </div>
+
+            <textarea
+              rows={4}
+              value={sms.messageTemplate}
+              onChange={(e) =>
+                setSettings({
+                  ...settings,
+                  sms: { ...sms, messageTemplate: e.target.value },
+                })
+              }
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE4DC] text-sm text-[#2B1B12] leading-relaxed"
+            />
+
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#8C7B70]">
+              <span>
+                Variables:{" "}
+                <code className="text-[#7D4028]">
+                  {"{{fullName}} {{tourSlot}} {{phone}} {{financing}}"}
+                </code>
+              </span>
+              {hasStopKeyword && (
+                <span className="text-[#B45309] font-semibold">
+                  {es
+                    ? "Aviso: incluir 'STOP' hace que Brevo lo trate como SMS de marketing en lugar de transaccional."
+                    : "Notice: including 'STOP' causes Brevo to reclassify transactional SMS as marketing."}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 bg-[#FAF7F2] rounded-2xl border border-[#EAE4DC] p-4 flex flex-col justify-between">
+            <div>
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-[#8C7B70] mb-2">
+                {es ? "Vista Previa en Celular" : "Mobile SMS Preview"}
+              </span>
+              <div className="bg-white rounded-2xl rounded-tl-sm border border-[#EAE4DC] p-3.5 shadow-2xs text-xs text-[#2B1B12] leading-relaxed">
+                {sms.organisationPrefix && (
+                  <span className="font-bold text-[#7D4028] mr-1">
+                    {sms.organisationPrefix}:
+                  </span>
+                )}
+                <span>{liveRenderedPreview}</span>
+              </div>
+            </div>
+            <p className="text-[11px] text-[#8C7B70] mt-3">
+              {es
+                ? "Endpoint: POST https://api.brevo.com/v3/transactionalSMS/send"
+                : "Endpoint: POST https://api.brevo.com/v3/transactionalSMS/send"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Test SMS Box */}
+      <div className="bg-white rounded-2xl border border-[#EAE4DC] p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 className="text-base font-serif font-bold text-[#2B1B12] flex items-center gap-2">
+            <Smartphone className="w-4 h-4 text-[#7D4028]" />
+            {es ? "Probar envío de SMS (Brevo)" : "Test Brevo SMS Delivery"}
+          </h2>
+          <p className="text-xs text-[#6B5D54] mt-1">
+            {es
+              ? "Cuando cargues créditos SMS, registres tu Sender ID / Toll-Free y agregues BREVO_API_KEY en Vercel, envía un SMS de prueba aquí."
+              : "Once you add SMS credits, register your Sender ID / Toll-Free number, and set BREVO_API_KEY in Vercel, test delivery here."}
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <input
+            type="tel"
+            value={testPhone}
+            onChange={(e) => setTestPhone(e.target.value)}
+            placeholder={es ? "Número destino (ej. +16175550199 o +573222249046)" : "Target phone (e.g. +16175550199)"}
+            className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FAF7F2] border border-[#EAE4DC] text-sm text-[#2B1B12]"
+          />
+          <button
+            type="button"
+            disabled={testingSms || !testPhone.trim()}
+            onClick={handleTestSms}
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#2B1B12] hover:bg-[#3D312A] text-white font-bold text-xs transition disabled:opacity-50"
+          >
+            <Send className="w-3.5 h-3.5 mr-1.5" />
+            {testingSms
+              ? es
+                ? "Enviando..."
+                : "Sending..."
+              : es
+              ? "Enviar SMS de Prueba"
+              : "Send Test SMS"}
+          </button>
+        </div>
+
+        {smsTestResult && (
+          <div
+            className={`p-3.5 rounded-xl border text-xs space-y-1 ${
+              smsTestResult.status === "sent"
+                ? "bg-[#ECFDF5] border-[#A7F3D0] text-[#047857]"
+                : smsTestResult.status === "skipped"
+                ? "bg-[#FEF6E6] border-[#FDE68A] text-[#B45309]"
+                : "bg-[#FFF1F2] border-[#FECDD3] text-[#BE123C]"
+            }`}
+          >
+            <div className="font-bold uppercase tracking-wider text-[10px]">
+              Status: {smsTestResult.status}
+            </div>
+            <p className="font-medium">{smsTestResult.detail}</p>
+          </div>
+        )}
       </div>
     </form>
   );

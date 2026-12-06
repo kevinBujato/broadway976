@@ -8,6 +8,7 @@ import {
   Users,
   Layers,
   Mail,
+  Smartphone,
   MessageCircle,
   FolderOpen,
   ChevronRight,
@@ -207,6 +208,12 @@ export default function AdminSidebar({
       title: es ? "Embudo de Correos" : "Email Funnel",
       subtitle: es ? "Plantillas y envíos" : "Templates & delivery",
       icon: Mail,
+    },
+    {
+      id: "brevo_sms",
+      title: "SMS Brevo",
+      subtitle: es ? "Confirmación al prospecto" : "Buyer SMS confirmation",
+      icon: Smartphone,
     },
     {
       id: "whatsapp_cloud",

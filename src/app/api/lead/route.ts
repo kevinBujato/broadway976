@@ -3,6 +3,7 @@ import { z } from "zod";
 import { saveLead, updateLead, getLeads } from "@/lib/leadStore";
 import { sendLeadNotifications } from "@/lib/emailService";
 import { sendWhatsAppNotification } from "@/lib/whatsappService";
+import { sendBuyerSmsNotification } from "@/lib/smsService";
 import { classifyLeadTemperature } from "@/lib/leadFunnel";
 import { isAdminRequest, requireAdminRequest } from "@/lib/adminAuth";
 
@@ -76,9 +77,10 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const [emailResult, whatsappResult] = await Promise.all([
+    const [emailResult, whatsappResult, smsResult] = await Promise.all([
       sendLeadNotifications(savedLead),
       sendWhatsAppNotification(savedLead),
+      sendBuyerSmsNotification(savedLead),
     ]);
 
     await updateLead(savedLead.id, {
@@ -86,6 +88,8 @@ export async function POST(req: NextRequest) {
       buyerEmailPreviewUrl: emailResult.buyerPreviewUrl,
       whatsappStatus: whatsappResult.status,
       whatsappDetail: whatsappResult.detail,
+      smsStatus: smsResult.status,
+      smsDetail: smsResult.detail,
     });
 
     return NextResponse.json({

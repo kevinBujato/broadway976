@@ -9,6 +9,7 @@ import LandingBuilderModule from "@/components/admin/LandingBuilderModule";
 import ResourcesModule from "@/components/admin/ResourcesModule";
 import {
   EmailFunnelModule,
+  BrevoSmsModule,
   WhatsAppCloudModule,
 } from "@/components/admin/SettingsModules";
 import {
@@ -16,6 +17,7 @@ import {
   AdminModuleId,
   AdminSettings,
   EmailDeliveryStatus,
+  SmsDeliveryStatus,
   Lead,
   MediaAsset,
 } from "@/components/admin/adminTypes";
@@ -28,6 +30,7 @@ export default function AdminDashboard() {
   const [leads, setLeads] = useState<Lead[]>([]);
   const [settings, setSettings] = useState<AdminSettings | null>(null);
   const [emailStatus, setEmailStatus] = useState<EmailDeliveryStatus | null>(null);
+  const [smsStatus, setSmsStatus] = useState<SmsDeliveryStatus | null>(null);
   const [assets, setAssets] = useState<MediaAsset[]>([]);
 
   const [savingSettings, setSavingSettings] = useState(false);
@@ -69,6 +72,7 @@ export default function AdminDashboard() {
       if (leadsData.leads) setLeads(leadsData.leads);
       if (settingsData.settings) setSettings(settingsData.settings);
       if (settingsData.emailStatus) setEmailStatus(settingsData.emailStatus);
+      if (settingsData.smsStatus) setSmsStatus(settingsData.smsStatus);
       if (mediaData.assets) setAssets(mediaData.assets);
     } catch (err) {
       console.error("Failed to fetch admin data", err);
@@ -120,6 +124,7 @@ export default function AdminDashboard() {
       if (res.ok) {
         if (data.settings) setSettings(data.settings);
         if (data.emailStatus) setEmailStatus(data.emailStatus);
+        if (data.smsStatus) setSmsStatus(data.smsStatus);
         setSaveFeedback(
           lang === "es"
             ? "Configuración guardada correctamente."
@@ -222,6 +227,18 @@ export default function AdminDashboard() {
             />
           )}
 
+          {activeModule === "brevo_sms" && settings && (
+            <BrevoSmsModule
+              lang={lang}
+              settings={settings}
+              setSettings={setSettings}
+              smsStatus={smsStatus}
+              onSave={handleSaveSettings}
+              saving={savingSettings}
+              saveFeedback={saveFeedback}
+            />
+          )}
+
           {activeModule === "whatsapp_cloud" && settings && (
             <WhatsAppCloudModule
               lang={lang}
@@ -241,7 +258,9 @@ export default function AdminDashboard() {
             />
           )}
 
-          {(activeModule === "email_funnel" || activeModule === "whatsapp_cloud") &&
+          {(activeModule === "email_funnel" ||
+            activeModule === "brevo_sms" ||
+            activeModule === "whatsapp_cloud") &&
             !settings && (
               <div className="bg-white rounded-2xl border border-[#EAE4DC] p-10 text-center text-sm text-[#8C7B70]">
                 {lang === "es" ? "Cargando configuración..." : "Loading settings..."}
