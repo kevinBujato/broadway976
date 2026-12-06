@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { CheckCircle2, AlertCircle, Loader2, Calendar, Clock, Phone, ArrowLeft } from "lucide-react";
 import { useLanguage, COPY } from "@/lib/i18n";
 import { pushGtmEvent } from "@/lib/gtm";
@@ -412,9 +413,22 @@ export default function HeroLeadForm({
             )}
           </button>
 
-          {/* Disclaimer Text */}
+          {/* Disclaimer Text + Legal Links */}
           <p className="text-[9.5px] text-center leading-tight pt-1 text-slate-400">
-            {disclaimerText || t.disclaimer}
+            {disclaimerText || t.disclaimer}{" "}
+            <Link
+              href="/privacy"
+              className="underline underline-offset-2 hover:text-slate-200 transition"
+            >
+              {COPY[lang].footer.privacy}
+            </Link>{" "}
+            •{" "}
+            <Link
+              href="/terms"
+              className="underline underline-offset-2 hover:text-slate-200 transition"
+            >
+              {COPY[lang].footer.terms}
+            </Link>
           </p>
         </form>
       )}
